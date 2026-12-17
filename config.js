@@ -15,16 +15,17 @@
 
 window.APP_CONFIG = {
   // ==========================================================================
-  //  FIREBASE CONFIG — Kendi Firebase proje bilgilerinizi buraya yapıştırın
+  //  FIREBASE CONFIG — Canlı Firebase Realtime Database Bağlantısı
   // ==========================================================================
   firebaseConfig: {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyB7DRdeyMTRrPBqvXPfuVIwN3ws-vsjEEk",
+    authDomain: "iso27001-game.firebaseapp.com",
+    databaseURL: "https://iso27001-game-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "iso27001-game",
+    storageBucket: "iso27001-game.firebasestorage.app",
+    messagingSenderId: "899443290655",
+    appId: "1:899443290655:web:17be214a866954b7aa9b2a",
+    measurementId: "G-X3SF5R2S2G"
   },
 
   // Realtime Database oda yolu (/rooms/{roomCode})
