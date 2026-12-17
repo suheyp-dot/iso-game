@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#060d1f" />
+  <title>Şirketi Kurtar! – ISO 27001 Güvenlik Müfettişi</title>
+
+  <!-- Modern Türkçe Destekli Fontlar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Arka Plan Cyber Grid & Işık Efektleri -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Veri Sızıntısı Kırmızı Ekran Parlaması -->
+  <div id="breach-overlay" class="breach-overlay" aria-hidden="true">
+    <div class="breach-alert-pill">🚨 VERİ SIZINTISI / GÜVENLİK İHLALİ!</div>
+  </div>
+
+  <!-- Kutlama Konfeti Tuvali -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Üst Gezinme Çubuğu -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#play" id="brand-home-link" class="brand">
+        <span class="brand-icon" aria-hidden="true">🛡️</span>
+        <span class="brand-text">
+          <strong>Şirketi Kurtar!</strong>
+          <small>ISO 27001 Müfettişi</small>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span id="topbar-conn-pill" class="topbar-conn-pill conn-local" title="Veritabanı Bağlantı Durumu">
+          <span class="conn-dot"></span>
+          <span id="topbar-conn-text">Yerel Test Modu</span>
+        </span>
+
+        <button
+          type="button"
+          id="btn-sound-toggle"
+          class="icon-btn"
+          aria-label="Sesi aç veya kapat"
+          title="Ses Efektleri"
+        >
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button type="button" id="btn-nav-leaderboard" class="nav-pill-btn">
+          <span aria-hidden="true">🏆</span>
+          <span>Liderlik Tablosu</span>
+        </button>
+
+        <button type="button" id="btn-nav-game" class="nav-pill-btn hidden">
+          <span aria-hidden="true">🎮</span>
+          <span>Oyuna Dön</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ====================================================================
+         1. GİRİŞ EKRANI (ONBOARDING)
+         ==================================================================== -->
+    <section id="view-onboarding" class="view view-center">
+      <div class="onboarding-card glass-card">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          ISO/IEC 27001 EK-A DENETİM SİMÜLASYONU
+        </div>
+
+        <div class="hero-emblem" aria-hidden="true">
+          <div class="emblem-ring"></div>
+          <span class="emblem-shield">🛡️</span>
+        </div>
+
+        <h1 class="hero-title">Şirketi Kurtar!</h1>
+        <p class="hero-subtitle">ISO 27001 Güvenlik Müfettişi</p>
+        <p class="hero-desc">
+          Şirketindeki <strong>12 gerçek iş yeri krizini</strong> Kolay, Orta ve Zor seviyelerde denetle.
+          Her vakada <strong>4 seçenek</strong> arasından ISO 27001'e en uygun kararı ver ve şirketini koru!
+        </p>
+
+        <div class="rules-strip">
+          <div class="rule-chip">
+            <span class="rule-icon">📈</span>
+            <div>
+              <strong>3 Zorluk Katmanı</strong>
+              <small>100 / 150 / 250 Puan</small>
+            </div>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-icon">🛡️</span>
+            <div>
+              <strong>3 Doğru Seri</strong>
+              <small>Güvenlik Kalkanı</small>
+            </div>
+          </div>
+          <div class="rule-chip">
+            <span class="rule-icon">⏱️</span>
+            <div>
+              <strong>45–65 sn</strong>
+              <small>+50 Hız Bonusu</small>
+            </div>
+          </div>
+        </div>
+
+        <form id="onboarding-form" class="onboarding-form" novalidate>
+          <div class="form-group">
+            <label for="input-player-name">Ad Soyad</label>
+            <input
+              type="text"
+              id="input-player-name"
+              name="playerName"
+              placeholder="Örn: Ahmet Yılmaz"
+              maxlength="40"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="input-company-name">Şirket Adı</label>
+            <input
+              type="text"
+              id="input-company-name"
+              name="companyName"
+              placeholder="Örn: KalkanTech A.Ş."
+              maxlength="40"
+              autocomplete="organization"
+              required
+            />
+          </div>
+
+          <p id="form-error" class="form-error hidden" role="alert"></p>
+
+          <button type="submit" id="btn-start-game" class="btn-primary btn-start">
+            <span>Oyuna Başla</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="scope-footer">
+          <span>Kapsam:</span>
+          <code>A.9.3.1</code>
+          <code>A.9.4.1–2</code>
+          <code>A.13.2.1–4</code>
+          <code>A.14.2.7–9</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. OYUN EKRANI (CORE GAMEPLAY)
+         ==================================================================== -->
+    <section id="view-game" class="view view-game hidden">
+      <div class="game-shell">
+        <!-- Şirket Güvenlik Puanı HUD -->
+        <div class="hud-card glass-card">
+          <div class="hud-top">
+            <div class="company-meta">
+              <span class="company-tag" id="hud-company-name">Şirket Adı</span>
+              <span class="status-badge status-balanced" id="hud-status-badge">Dengeli</span>
+            </div>
+
+            <div class="shield-streak-box">
+              <div class="streak-meter" id="streak-meter" title="3 doğru seri = Güvenlik Kalkanı">
+                <span class="streak-label">Seri</span>
+                <div class="streak-pips">
+                  <span class="pip" data-pip="1"></span>
+                  <span class="pip" data-pip="2"></span>
+                  <span class="pip" data-pip="3"></span>
+                </div>
+              </div>
+              <div class="shield-badge" id="shield-badge" aria-live="polite">
+                <span class="shield-emoji">🛡️</span>
+                <span id="shield-text">Kalkan Yok</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-score-row">
+            <div class="score-readout">
+              <span class="score-label">Güvenlik Puanı</span>
+              <div class="score-number-wrap">
+                <strong id="hud-score" class="score-value">500</strong>
+                <span id="score-delta" class="score-delta hidden"></span>
+              </div>
+            </div>
+
+            <!-- Dinamik Geri Sayım Halkası (45 / 55 / 65 sn) -->
+            <div class="timer-widget" id="timer-widget" aria-live="off">
+              <svg class="timer-svg" viewBox="0 0 64 64">
+                <circle class="timer-track" cx="32" cy="32" r="27"></circle>
+                <circle id="timer-ring" class="timer-progress" cx="32" cy="32" r="27"></circle>
+              </svg>
+              <div class="timer-text">
+                <span id="timer-seconds">45</span>
+                <small>sn</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="security-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="3000" aria-valuenow="500" id="security-bar-wrap">
+            <div id="security-bar-fill" class="security-bar-fill" style="width: 17%;"></div>
+          </div>
+        </div>
+
+        <!-- Vaka İlerleme Çubuğu -->
+        <div class="question-meta-bar">
+          <span class="question-counter" id="question-counter">Vaka 1 / 12</span>
+          <div id="question-dots" class="question-dots" aria-hidden="true"></div>
+        </div>
+
+        <!-- Vaka Kartı + Anlık Geri Bildirim Katmanı -->
+        <div id="scenario-stage" class="scenario-stage">
+          <article id="scenario-card" class="scenario-card glass-card">
+            <div class="timer-bar-track" aria-hidden="true">
+              <div id="timer-bar-fill" class="timer-bar-fill"></div>
+            </div>
+            <div class="scenario-header">
+              <span class="dept-badge">
+                <span id="scenario-icon" aria-hidden="true">📂</span>
+                <span id="scenario-dept">Departman</span>
+              </span>
+              <span id="difficulty-badge" class="difficulty-badge diff-easy">
+                KOLAY • +100 Puan
+              </span>
+            </div>
+
+            <p id="scenario-text" class="scenario-text">
+              Senaryo yükleniyor...
+            </p>
+          </article>
+
+          <!-- Anlık Geri Bildirim Banner'ı -->
+          <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="assertive">
+            <div class="feedback-inner">
+              <div class="feedback-top">
+                <span id="feedback-icon" class="feedback-icon">✅</span>
+                <div>
+                  <h3 id="feedback-title" class="feedback-title">Doğru Karar!</h3>
+                  <span id="feedback-points" class="feedback-points">+135 Puan</span>
+                </div>
+              </div>
+
+              <div id="feedback-control" class="feedback-control-pill">
+                A.13.2.3 – Elektronik Mesajlaşma
+              </div>
+
+              <p id="feedback-explanation" class="feedback-explanation"></p>
+
+              <div class="feedback-timer-bar">
+                <div id="feedback-timer-fill" class="feedback-timer-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Seçenekli Çoktan Seçmeli Karar Listesi (A, B, C, D) -->
+        <div id="options-grid" class="options-grid" role="group" aria-label="Karar seçenekleri">
+          <!-- app.js tarafından her soruda Fisher-Yates ile karıştırılarak doldurulur -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. SONUÇ EKRANI (END SCREEN)
+         ==================================================================== -->
+    <section id="view-result" class="view view-center hidden">
+      <div class="result-shell">
+        <div id="result-hero-card" class="result-card glass-card">
+          <div id="result-tier-badge" class="tier-pill">DENETİM TAMAMLANDI</div>
+          <div id="result-rank-icon" class="result-rank-icon" aria-hidden="true">🏆</div>
+          <h2 id="result-rank-title" class="result-rank-title">Siber Güvenlik Patronu (CISO)</h2>
+          <p id="result-player-meta" class="result-player-meta">Oyuncu • Şirket</p>
+
+          <div id="submit-status" class="submit-status">
+            <span class="spinner-dot"></span>
+            <span>Skor liderlik tablosuna gönderiliyor...</span>
+          </div>
+
+          <div class="result-stats-grid">
+            <div class="stat-box stat-highlight">
+              <span class="stat-label">Güvenlik Puanı</span>
+              <strong id="res-score" class="stat-value">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Doğruluk Oranı</span>
+              <strong id="res-accuracy" class="stat-value">%0</strong>
+              <small id="res-correct-ratio">0 / 12 Doğru</small>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Ort. Tepki Süresi</span>
+              <strong id="res-avg-time" class="stat-value">0.0 sn</strong>
+              <small id="res-shields-used">0 Kalkan Kullanıldı</small>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button type="button" id="btn-result-leaderboard" class="btn-primary">
+              <span>🏆 Canlı Liderlik Tablosu</span>
+            </button>
+            <button type="button" id="btn-play-again" class="btn-secondary">
+              <span>🔄 Tekrar Oyna</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 12 Vakanın ISO 27001 Denetim Özeti -->
+        <div class="review-card glass-card">
+          <div class="review-header">
+            <h3>📋 ISO 27001 Vaka Denetim Raporu</h3>
+            <span class="review-hint">12 Vakanın Kontrol Karşılıkları</span>
+          </div>
+          <div id="result-review-list" class="review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. CANLI SINIF LİDERLİK TABLOSU (HOST PROJECTOR VIEW)
+         ==================================================================== -->
+    <section id="view-leaderboard" class="view view-leaderboard hidden">
+      <div class="leaderboard-shell">
+        <div class="lb-header">
+          <div class="lb-title-group">
+            <div class="lb-eyebrow">
+              <span id="lb-connection-badge" class="conn-badge conn-local">
+                <span class="conn-dot"></span>
+                <span id="lb-connection-text">Yerel Test Modu (localStorage)</span>
+              </span>
+            </div>
+            <h1 class="lb-title">🏆 Canlı Sınıf Liderlik Tablosu</h1>
+            <p class="lb-subtitle">Şirketi Kurtar! – ISO 27001 Güvenlik Müfettişi</p>
+          </div>
+
+          <div class="lb-controls">
+            <div class="lb-kpi-strip">
+              <div class="lb-kpi">
+                <span class="lb-kpi-label">Katılımcı</span>
+                <strong id="lb-total-players">0</strong>
+              </div>
+              <div class="lb-kpi">
+                <span class="lb-kpi-label">Ort. Puan</span>
+                <strong id="lb-avg-score">0</strong>
+              </div>
+            </div>
+
+            <div class="lb-btn-group">
+              <button type="button" id="btn-seed-demo" class="btn-ghost hidden" title="Yerel önizleme için örnek skor ekle">
+                🧪 Demo Ekle
+              </button>
+              <button type="button" id="btn-open-reset" class="btn-danger-ghost">
+                🗑️ Sıfırla
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lb-grid">
+          <!-- Sol Panel: Sınıf QR Kodu -->
+          <aside class="qr-panel glass-card">
+            <div class="qr-badge">📱 TELEFONDAN KATIL</div>
+            <h2 class="qr-heading">Oyuna Katılmak İçin Okut!</h2>
+            <div class="qr-frame">
+              <div id="qr-code-container" class="qr-code-box" aria-label="Oyun katılım QR kodu"></div>
+            </div>
+            <p id="qr-url-display" class="qr-url-text"></p>
+            <button type="button" id="btn-copy-link" class="btn-secondary btn-copy">
+              📋 Katılım Linkini Kopyala
+            </button>
+            <p id="qr-local-note" class="qr-local-note hidden">
+              Not: Yerel dosya/localhost adresindesiniz. Öğrencilerin telefondan katılması için siteyi Vercel, Netlify veya GitHub Pages'e yükleyin.
+            </p>
+          </aside>
+
+          <!-- Sağ Panel: 1-2-3 Podyum + Tam Sıralama -->
+          <div class="lb-stage">
+            <!-- Podyum -->
+            <div id="podium-container" class="podium-grid">
+              <!-- JS ile dinamik doldurulur -->
+            </div>
+
+            <!-- Tam Tablo -->
+            <div class="table-card glass-card">
+              <div class="table-card-header">
+                <h3>Tüm Şirketler Sıralaması</h3>
+                <span class="live-tag"><span class="pulse-dot"></span> Anlık Güncellenir</span>
+              </div>
+
+              <div id="lb-empty-state" class="lb-empty-state">
+                <div class="empty-icon">📡</div>
+                <h4>Henüz Skor Gelmedi</h4>
+                <p>Öğrenciler QR kodu okutup 12 vakayı tamamladığında şirketler burada canlı olarak sıralanacak.</p>
+              </div>
+
+              <div id="lb-table-wrap" class="table-scroll hidden">
+                <table class="lb-table">
+                  <thead>
+                    <tr>
+                      <th>Sıra</th>
+                      <th>Şirket Adı</th>
+                      <th>Oyuncu</th>
+                      <th class="col-num">Puan</th>
+                      <th class="col-num">Doğruluk</th>
+                      <th class="col-hide-sm">Hız / Unvan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lb-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sunucu Sıfırlama PIN Modalı -->
+  <div id="pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="pin-modal-title">🔒 Liderlik Tablosunu Sıfırla</h3>
+        <button type="button" id="btn-close-pin" class="modal-close" aria-label="Kapat">✕</button>
+      </div>
+      <p class="modal-desc">
+        Tüm skorları temizlemek için sunucu PIN kodunu girin. (Varsayılan PIN: <code>1111</code>)
+      </p>
+      <form id="pin-form" class="pin-form" novalidate>
+        <input
+          type="password"
+          id="input-host-pin"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="PIN Kodu"
+          autocomplete="off"
+          required
+        />
+        <p id="pin-error" class="form-error hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-pin" class="btn-secondary">İptal</button>
+          <button type="submit" id="btn-confirm-reset" class="btn-danger">Tüm Skorları Sil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Realtime Database CDN (Compat SDK — npm build gerektirmez) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- QR Kod Üretici CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Uygulama Modülleri -->
+  <script src="config.js"></script>
+  <script src="scenarios.js"></script>
+  <script src="audio.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
