@@ -44,7 +44,7 @@
       <div class="topbar-actions">
         <span id="topbar-conn-pill" class="topbar-conn-pill conn-local" title="Veritabanı Bağlantı Durumu">
           <span class="conn-dot"></span>
-          <span id="topbar-conn-text">Yerel Test Modu</span>
+          <span id="topbar-conn-text">Yerel Test Modu (localStorage)</span>
         </span>
 
         <button
@@ -58,13 +58,13 @@
         </button>
 
         <button type="button" id="btn-nav-leaderboard" class="nav-pill-btn">
-          <span aria-hidden="true">🏆</span>
-          <span>Liderlik Tablosu</span>
+          <span aria-hidden="true">🎛️</span>
+          <span>Yönetici / Podyum</span>
         </button>
 
         <button type="button" id="btn-nav-game" class="nav-pill-btn hidden">
           <span aria-hidden="true">🎮</span>
-          <span>Oyuna Dön</span>
+          <span>Oyuncu Ekranı</span>
         </button>
       </div>
     </div>
@@ -72,13 +72,13 @@
 
   <main class="app-main">
     <!-- ====================================================================
-         1. GİRİŞ EKRANI (ONBOARDING)
+         1. GİRİŞ EKRANI (OYUNCU ODAYA KATILIM)
          ==================================================================== -->
     <section id="view-onboarding" class="view view-center">
       <div class="onboarding-card glass-card">
         <div class="hero-badge">
           <span class="pulse-dot"></span>
-          ISO/IEC 27001 EK-A DENETİM SİMÜLASYONU
+          ISO/IEC 27001 EK-A SENKRONİZE SINIF OYUNU
         </div>
 
         <div class="hero-emblem" aria-hidden="true">
@@ -89,8 +89,8 @@
         <h1 class="hero-title">Şirketi Kurtar!</h1>
         <p class="hero-subtitle">ISO 27001 Güvenlik Müfettişi</p>
         <p class="hero-desc">
-          Şirketindeki <strong>12 gerçek iş yeri krizini</strong> Kolay, Orta ve Zor seviyelerde denetle.
-          Her vakada <strong>4 seçenek</strong> arasından ISO 27001'e en uygun kararı ver ve şirketini koru!
+          Projeksiyondaki QR kodu okut veya oda kodunu girerek lobiye katıl.
+          Yönetici oyunu başlattığında <strong>12 iş yeri krizi</strong> tüm telefonlarda eş zamanlı açılır!
         </p>
 
         <div class="rules-strip">
@@ -117,15 +117,33 @@
           </div>
         </div>
 
+        <!-- QR / Oda Kodu Durum Bildirimi -->
+        <div id="onboarding-room-banner" class="room-status-banner hidden" role="status"></div>
+
         <form id="onboarding-form" class="onboarding-form" novalidate>
+          <div class="form-group">
+            <label for="input-room-code">Oda Kodu</label>
+            <input
+              type="text"
+              id="input-room-code"
+              name="roomCode"
+              class="input-room-code"
+              placeholder="Örn: ISO-482"
+              maxlength="10"
+              autocomplete="off"
+              autocapitalize="characters"
+              required
+            />
+          </div>
+
           <div class="form-group">
             <label for="input-player-name">Ad Soyad</label>
             <input
               type="text"
               id="input-player-name"
               name="playerName"
-              placeholder="Örn: Ahmet Yılmaz"
-              maxlength="40"
+              placeholder="Örn: Ahmet Yilmaz"
+              maxlength="25"
               autocomplete="name"
               required
             />
@@ -137,17 +155,18 @@
               type="text"
               id="input-company-name"
               name="companyName"
-              placeholder="Örn: KalkanTech A.Ş."
-              maxlength="40"
+              placeholder="Örn: KalkanTech"
+              maxlength="25"
               autocomplete="organization"
               required
             />
+            <small class="input-hint">Yalnızca harf, rakam ve boşluk (en fazla 25 karakter).</small>
           </div>
 
           <p id="form-error" class="form-error hidden" role="alert"></p>
 
           <button type="submit" id="btn-start-game" class="btn-primary btn-start">
-            <span>Oyuna Başla</span>
+            <span>Lobiye Katıl</span>
             <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
         </form>
@@ -163,7 +182,50 @@
     </section>
 
     <!-- ====================================================================
-         2. OYUN EKRANI (CORE GAMEPLAY)
+         1.5 BEKLEME ODASI (LOBBY)
+         ==================================================================== -->
+    <section id="view-waiting" class="view view-center hidden">
+      <div class="waiting-card glass-card">
+        <div class="waiting-room-code-pill">
+          <span>ODA KODU:</span>
+          <strong id="waiting-room-code">ISO-000</strong>
+        </div>
+
+        <div class="waiting-radar" aria-hidden="true">
+          <div class="radar-wave"></div>
+          <div class="radar-wave wave-2"></div>
+          <div class="radar-core">🛡️</div>
+        </div>
+
+        <h2 class="waiting-title">Yönetici bekleniyor...</h2>
+        <p id="waiting-player-identity" class="waiting-identity">Oyuncu • Şirket</p>
+        <p class="waiting-subtext">
+          Lobiye başarıyla katıldın! Yönetici <strong>"Oyunu Başlat"</strong> dediğinde 1. soru tüm telefonlarda aynı anda açılacak.
+        </p>
+
+        <div class="waiting-stats-grid">
+          <div class="waiting-stat-box">
+            <span class="waiting-stat-label">Lobideki Oyuncu</span>
+            <strong id="waiting-joined-count">1</strong>
+          </div>
+          <div class="waiting-stat-box">
+            <span class="waiting-stat-label">Toplam Vaka</span>
+            <strong>12</strong>
+          </div>
+          <div class="waiting-stat-box">
+            <span class="waiting-stat-label">Durum</span>
+            <strong class="text-emerald">Hazır ✓</strong>
+          </div>
+        </div>
+
+        <div class="waiting-tip">
+          🔒 Oyun başladığında oda kilitlenir. Sayfa yenilense bile kaldığın aktif soruya güvenle yeniden bağlanırsın.
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. OYUN EKRANI (SENKRONİZE SORU + KİLİTLİ BEKLEME + REVEAL)
          ==================================================================== -->
     <section id="view-game" class="view view-game hidden">
       <div class="game-shell">
@@ -200,7 +262,7 @@
               </div>
             </div>
 
-            <!-- Dinamik Geri Sayım Halkası (45 / 55 / 65 sn) -->
+            <!-- Senkronize Soru Geri Sayım Halkası (45 / 55 / 65 sn) -->
             <div class="timer-widget" id="timer-widget" aria-live="off">
               <svg class="timer-svg" viewBox="0 0 64 64">
                 <circle class="timer-track" cx="32" cy="32" r="27"></circle>
@@ -224,7 +286,7 @@
           <div id="question-dots" class="question-dots" aria-hidden="true"></div>
         </div>
 
-        <!-- Vaka Kartı + Anlık Geri Bildirim Katmanı -->
+        <!-- Vaka Kartı -->
         <div id="scenario-stage" class="scenario-stage">
           <article id="scenario-card" class="scenario-card glass-card">
             <div class="timer-bar-track" aria-hidden="true">
@@ -244,40 +306,43 @@
               Senaryo yükleniyor...
             </p>
           </article>
+        </div>
 
-          <!-- Anlık Geri Bildirim Banner'ı -->
-          <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="assertive">
-            <div class="feedback-inner">
-              <div class="feedback-top">
-                <span id="feedback-icon" class="feedback-icon">✅</span>
-                <div>
-                  <h3 id="feedback-title" class="feedback-title">Doğru Karar!</h3>
-                  <span id="feedback-points" class="feedback-points">+135 Puan</span>
-                </div>
-              </div>
+        <!-- Cevap Kilitlendi Bildirimi (Diğerleri Bekleniyor) -->
+        <div id="player-locked-bar" class="locked-wait-bar hidden" role="status" aria-live="polite">
+          <span class="spinner-dot"></span>
+          <span>Cevabınız alındı, diğerleri bekleniyor...</span>
+        </div>
 
-              <div id="feedback-control" class="feedback-control-pill">
-                A.13.2.3 – Elektronik Mesajlaşma
-              </div>
-
-              <p id="feedback-explanation" class="feedback-explanation"></p>
-
-              <div class="feedback-timer-bar">
-                <div id="feedback-timer-fill" class="feedback-timer-fill"></div>
-              </div>
+        <!-- Reveal Aşaması: Oyuncu Sonuç & Kalkan Geri Bildirim Kartı -->
+        <div id="player-reveal-card" class="player-reveal-card hidden" role="status" aria-live="assertive">
+          <div class="reveal-top-row">
+            <span id="reveal-icon" class="feedback-icon">✅</span>
+            <div>
+              <h3 id="reveal-title" class="feedback-title">Doğru Karar!</h3>
+              <span id="reveal-points" class="feedback-points">+140 Puan</span>
             </div>
+            <span id="reveal-shield-pill" class="reveal-shield-pill">🛡️ Kalkan Yok</span>
+          </div>
+
+          <div id="reveal-control" class="feedback-control-pill">
+            A.13.2.3 – Elektronik Mesajlaşma
+          </div>
+
+          <p id="reveal-explanation" class="feedback-explanation"></p>
+
+          <div class="reveal-wait-next">
+            ⏳ Yönetici <strong>"Sonraki Soru"</strong> butonuna basana kadar bekleyin...
           </div>
         </div>
 
         <!-- 4 Seçenekli Çoktan Seçmeli Karar Listesi (A, B, C, D) -->
-        <div id="options-grid" class="options-grid" role="group" aria-label="Karar seçenekleri">
-          <!-- app.js tarafından her soruda Fisher-Yates ile karıştırılarak doldurulur -->
-        </div>
+        <div id="options-grid" class="options-grid" role="group" aria-label="Karar seçenekleri"></div>
       </div>
     </section>
 
     <!-- ====================================================================
-         3. SONUÇ EKRANI (END SCREEN)
+         3. FİNAL SONUÇ EKRANI (OYUN BİTTİĞİNDE)
          ==================================================================== -->
     <section id="view-result" class="view view-center hidden">
       <div class="result-shell">
@@ -287,9 +352,8 @@
           <h2 id="result-rank-title" class="result-rank-title">Siber Güvenlik Patronu (CISO)</h2>
           <p id="result-player-meta" class="result-player-meta">Oyuncu • Şirket</p>
 
-          <div id="submit-status" class="submit-status">
-            <span class="spinner-dot"></span>
-            <span>Skor liderlik tablosuna gönderiliyor...</span>
+          <div id="result-room-notice" class="result-room-notice notice-finished">
+            🏁 Oyun tamamlandı! Final podyumunu aşağıdan inceleyebilirsin.
           </div>
 
           <div class="result-stats-grid">
@@ -311,30 +375,22 @@
 
           <div class="result-actions">
             <button type="button" id="btn-result-leaderboard" class="btn-primary">
-              <span>🏆 Canlı Liderlik Tablosu</span>
+              <span>🏆 Final Podyumunu Gör</span>
             </button>
-            <button type="button" id="btn-play-again" class="btn-secondary">
-              <span>🔄 Tekrar Oyna</span>
+            <button type="button" id="btn-join-another-room" class="btn-secondary">
+              <span>🚪 Yeni Odaya Katıl</span>
             </button>
           </div>
-        </div>
-
-        <!-- 12 Vakanın ISO 27001 Denetim Özeti -->
-        <div class="review-card glass-card">
-          <div class="review-header">
-            <h3>📋 ISO 27001 Vaka Denetim Raporu</h3>
-            <span class="review-hint">12 Vakanın Kontrol Karşılıkları</span>
-          </div>
-          <div id="result-review-list" class="review-list"></div>
         </div>
       </div>
     </section>
 
     <!-- ====================================================================
-         4. CANLI SINIF LİDERLİK TABLOSU (HOST PROJECTOR VIEW)
+         4. YÖNETİCİ PANELİ & PROJEKSİYON EKRANI (ADMIN DASHBOARD)
          ==================================================================== -->
     <section id="view-leaderboard" class="view view-leaderboard hidden">
       <div class="leaderboard-shell">
+        <!-- Üst Yönetici Başlık & SHA-256 PIN Kilidi -->
         <div class="lb-header">
           <div class="lb-title-group">
             <div class="lb-eyebrow">
@@ -342,69 +398,214 @@
                 <span class="conn-dot"></span>
                 <span id="lb-connection-text">Yerel Test Modu (localStorage)</span>
               </span>
+              <span id="admin-auth-badge" class="admin-auth-badge locked">🔒 İzleyici Modu</span>
             </div>
-            <h1 class="lb-title">🏆 Canlı Sınıf Liderlik Tablosu</h1>
+            <h1 class="lb-title">🎛️ Yönetici Projeksiyon Ekranı</h1>
             <p class="lb-subtitle">Şirketi Kurtar! – ISO 27001 Güvenlik Müfettişi</p>
           </div>
 
-          <div class="lb-controls">
-            <div class="lb-kpi-strip">
-              <div class="lb-kpi">
-                <span class="lb-kpi-label">Katılımcı</span>
-                <strong id="lb-total-players">0</strong>
-              </div>
-              <div class="lb-kpi">
-                <span class="lb-kpi-label">Ort. Puan</span>
-                <strong id="lb-avg-score">0</strong>
-              </div>
-            </div>
+          <div class="admin-toolbar">
+            <button type="button" id="btn-unlock-admin" class="btn-primary btn-compact">
+              <span>🔐 Yönetici Girişi</span>
+            </button>
 
-            <div class="lb-btn-group">
-              <button type="button" id="btn-seed-demo" class="btn-ghost hidden" title="Yerel önizleme için örnek skor ekle">
-                🧪 Demo Ekle
+            <div id="admin-unlocked-controls" class="admin-unlocked-controls hidden">
+              <button type="button" id="btn-create-room" class="btn-primary btn-compact">
+                <span>➕ Yeni Oda Oluştur</span>
               </button>
-              <button type="button" id="btn-open-reset" class="btn-danger-ghost">
-                🗑️ Sıfırla
+
+              <form id="admin-connect-form" class="admin-connect-form" novalidate>
+                <input
+                  type="text"
+                  id="input-admin-room-code"
+                  placeholder="Oda Kodu (ISO-482)"
+                  maxlength="10"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn-ghost">Bağlan</button>
+              </form>
+
+              <button type="button" id="btn-lock-admin" class="btn-danger-ghost" title="Yönetici kontrollerini kilitle">
+                🔒 Kilitle
               </button>
             </div>
           </div>
         </div>
 
-        <div class="lb-grid">
-          <!-- Sol Panel: Sınıf QR Kodu -->
-          <aside class="qr-panel glass-card">
-            <div class="qr-badge">📱 TELEFONDAN KATIL</div>
-            <h2 class="qr-heading">Oyuna Katılmak İçin Okut!</h2>
-            <div class="qr-frame">
-              <div id="qr-code-container" class="qr-code-box" aria-label="Oyun katılım QR kodu"></div>
-            </div>
-            <p id="qr-url-display" class="qr-url-text"></p>
-            <button type="button" id="btn-copy-link" class="btn-secondary btn-copy">
-              📋 Katılım Linkini Kopyala
+        <!-- Aktif Oda Yoksa Boş Başlangıç Kartı -->
+        <div id="admin-no-room" class="no-room-card glass-card">
+          <div class="no-room-icon">🏫</div>
+          <h2>Kahoot Tarzı Sınıf Oturumunu Başlatın</h2>
+          <p>
+            SHA-256 korumalı yönetici PIN kodunuzla giriş yapıp <strong>"Yeni Oda Oluştur"</strong> butonuna basın.
+            QR kod ve canlı bekleme lobisi otomatik olarak açılacaktır.
+          </p>
+          <div class="no-room-actions">
+            <button type="button" id="btn-empty-create-room" class="btn-primary">
+              <span>➕ Yeni Oda Oluştur</span>
             </button>
-            <p id="qr-local-note" class="qr-local-note hidden">
-              Not: Yerel dosya/localhost adresindesiniz. Öğrencilerin telefondan katılması için siteyi Vercel, Netlify veya GitHub Pages'e yükleyin.
-            </p>
-          </aside>
+          </div>
+        </div>
 
-          <!-- Sağ Panel: 1-2-3 Podyum + Tam Sıralama -->
-          <div class="lb-stage">
-            <!-- Podyum -->
-            <div id="podium-container" class="podium-grid">
-              <!-- JS ile dinamik doldurulur -->
+        <!-- Aktif Oda Projeksiyon Çalışma Alanı -->
+        <div id="admin-active-workspace" class="admin-workspace hidden">
+          <!-- Üst Oda Kontrol Çubuğu -->
+          <div class="room-control-bar glass-card">
+            <div class="room-code-hero">
+              <span class="room-code-label">AKTİF ODA KODU</span>
+              <div class="room-code-row">
+                <strong id="admin-room-code" class="room-code-big">ISO-482</strong>
+                <span id="admin-room-status-pill" class="room-state-pill state-waiting">
+                  🟡 Lobi (Açık)
+                </span>
+              </div>
             </div>
 
-            <!-- Tam Tablo -->
+            <!-- Canlı Katılımcı & Cevaplayan Sayaçları -->
+            <div class="lb-kpi-strip">
+              <div class="lb-kpi">
+                <span class="lb-kpi-label">Katılanlar</span>
+                <strong id="lb-joined-count">0</strong>
+              </div>
+              <div class="lb-kpi">
+                <span class="lb-kpi-label">Cevaplayanlar</span>
+                <strong id="lb-answered-count">0 / 0</strong>
+              </div>
+            </div>
+
+            <!-- Yönetici Akış Kontrol Butonları (Sadece Yönetici Kilidi Açıkken) -->
+            <div id="admin-room-actions" class="room-action-buttons hidden">
+              <button type="button" id="btn-start-room" class="btn-action-start">
+                <span>▶️ Oyunu Başlat</span>
+              </button>
+
+              <button type="button" id="btn-reveal-answer" class="btn-action-reveal hidden">
+                <span>👁️ Cevabı Göster</span>
+              </button>
+
+              <button type="button" id="btn-next-question" class="btn-action-start hidden">
+                <span>⏭️ Sonraki Soru</span>
+              </button>
+
+              <button type="button" id="btn-finish-room" class="btn-action-finish hidden">
+                <span>🏁 Oyunu Bitir / Sonuçları Göster</span>
+              </button>
+
+              <button type="button" id="btn-seed-demo" class="btn-ghost hidden" title="Yerel test için demo katılımcı ekle">
+                🧪 Demo Oyuncu
+              </button>
+            </div>
+          </div>
+
+          <!-- AŞAMA 1: LOBİ + QR KOD GÖRÜNÜMÜ (status === "lobby") -->
+          <div id="admin-lobby-stage" class="lb-grid">
+            <aside class="qr-panel glass-card">
+              <div class="qr-badge">📱 TELEFONDAN KATIL</div>
+              <h2 class="qr-heading">Oda: <span id="qr-room-code-inline">ISO-482</span></h2>
+              <div class="qr-frame">
+                <div id="qr-code-container" class="qr-code-box" aria-label="Odaya katılım QR kodu"></div>
+              </div>
+              <p id="qr-url-display" class="qr-url-text"></p>
+              <div class="qr-btn-stack">
+                <button type="button" id="btn-copy-link" class="btn-secondary btn-copy">
+                  📋 Katılım Linkini Kopyala
+                </button>
+                <a
+                  id="btn-open-local-student"
+                  href="#"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn-ghost btn-local-test hidden"
+                >
+                  🔗 Yerel Oyuncu Sekmesinde Aç
+                </a>
+              </div>
+              <p id="qr-local-note" class="qr-local-note hidden">
+                QR kodu canlı GitHub Pages adresine yönlendirir. Yerelde test etmek için "Yerel Oyuncu Sekmesinde Aç" butonunu kullanabilirsiniz.
+              </p>
+            </aside>
+
             <div class="table-card glass-card">
               <div class="table-card-header">
-                <h3>Tüm Şirketler Sıralaması</h3>
+                <h3>👥 Canlı Bekleme Lobisi</h3>
                 <span class="live-tag"><span class="pulse-dot"></span> Anlık Güncellenir</span>
               </div>
 
-              <div id="lb-empty-state" class="lb-empty-state">
+              <div id="lobby-empty-state" class="lb-empty-state">
                 <div class="empty-icon">📡</div>
-                <h4>Henüz Skor Gelmedi</h4>
-                <p>Öğrenciler QR kodu okutup 12 vakayı tamamladığında şirketler burada canlı olarak sıralanacak.</p>
+                <h4>Öğrenciler Bekleniyor</h4>
+                <p>QR kodu okutarak katılan öğrenciler burada canlı olarak listelenecek. Herkes hazır olduğunda <strong>"Oyunu Başlat"</strong> butonuna basın.</p>
+              </div>
+
+              <div id="lobby-players-grid" class="lobby-players-grid hidden"></div>
+            </div>
+          </div>
+
+          <!-- AŞAMA 2: CANLI SORU & REVEAL PROJEKSİYON EKRANI (status === "playing") -->
+          <div id="admin-playing-stage" class="admin-playing-stage hidden">
+            <div class="admin-question-card glass-card">
+              <div class="admin-q-top">
+                <div class="admin-q-badges">
+                  <span id="admin-q-counter" class="question-counter">Vaka 1 / 12</span>
+                  <span id="admin-q-dept" class="dept-badge">Departman</span>
+                  <span id="admin-q-diff" class="difficulty-badge diff-easy">KOLAY • +100 Puan</span>
+                </div>
+
+                <div class="admin-q-timer-wrap">
+                  <div class="admin-q-timer-readout">
+                    <span class="admin-timer-label">KALAN SÜRE</span>
+                    <strong id="admin-q-timer" class="admin-timer-value">45 sn</strong>
+                  </div>
+                  <div class="admin-q-answered-pill">
+                    <span>Cevaplayanlar:</span>
+                    <strong id="admin-q-answered-ratio">0 / 0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-timer-track">
+                <div id="admin-q-timer-bar" class="admin-timer-bar" style="width: 100%;"></div>
+              </div>
+
+              <h2 id="admin-q-scenario" class="admin-q-scenario">Soru yükleniyor...</h2>
+              <p id="admin-q-status-note" class="admin-q-status-note">
+                📱 Seçenekler öğrencilerin telefonlarında karıştırılmış olarak gösteriliyor...
+              </p>
+            </div>
+
+            <!-- REVEAL BÖLÜMÜ: Doğru Cevap + ISO Açıklaması + Güncel İlk 5 -->
+            <div id="admin-reveal-grid" class="admin-reveal-grid hidden">
+              <div class="reveal-answer-card glass-card">
+                <div class="reveal-card-tag">✅ DOĞRU ISO 27001 AKSİYONU</div>
+                <p id="admin-correct-answer-text" class="reveal-correct-text"></p>
+                <div id="admin-reveal-control" class="feedback-control-pill"></div>
+                <p id="admin-reveal-explanation" class="reveal-explanation-text"></p>
+              </div>
+
+              <div class="top5-card glass-card">
+                <div class="table-card-header">
+                  <h3>🏆 Güncel İlk 5 Liderlik Tablosu</h3>
+                  <span class="live-tag">Canlı Skorlar</span>
+                </div>
+                <div id="admin-top5-list" class="top5-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AŞAMA 3: FİNAL PODYUM & TAM LİDERLİK TABLOSU (status === "finished") -->
+          <div id="results-panel" class="results-stage hidden">
+            <div id="podium-container" class="podium-grid"></div>
+
+            <div class="table-card glass-card">
+              <div class="table-card-header">
+                <h3>🏆 Final Şirketler Sıralaması</h3>
+                <span id="results-count-tag" class="live-tag">0 Katılımcı</span>
+              </div>
+
+              <div id="lb-empty-results" class="lb-empty-state hidden">
+                <div class="empty-icon">📊</div>
+                <h4>Katılımcı Bulunamadı</h4>
+                <p>Bu oturumda kayıtlı katılımcı yok.</p>
               </div>
 
               <div id="lb-table-wrap" class="table-scroll hidden">
@@ -429,30 +630,30 @@
     </section>
   </main>
 
-  <!-- Sunucu Sıfırlama PIN Modalı -->
+  <!-- Yönetici SHA-256 PIN Giriş Modalı -->
   <div id="pin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
     <div class="modal-card glass-card">
       <div class="modal-header">
-        <h3 id="pin-modal-title">🔒 Liderlik Tablosunu Sıfırla</h3>
+        <h3 id="pin-modal-title">🔐 Yönetici Girişi</h3>
         <button type="button" id="btn-close-pin" class="modal-close" aria-label="Kapat">✕</button>
       </div>
       <p class="modal-desc">
-        Tüm skorları temizlemek için sunucu PIN kodunu girin. (Varsayılan PIN: <code>1111</code>)
+        Oda oluşturma, soruları ilerletme ve sonuçları gösterme kontrollerini açmak için yönetici PIN kodunu girin.
       </p>
       <form id="pin-form" class="pin-form" novalidate>
         <input
           type="password"
           id="input-host-pin"
           inputmode="numeric"
-          maxlength="8"
-          placeholder="PIN Kodu"
+          maxlength="12"
+          placeholder="Yönetici PIN Kodu"
           autocomplete="off"
           required
         />
         <p id="pin-error" class="form-error hidden" role="alert"></p>
         <div class="modal-actions">
           <button type="button" id="btn-cancel-pin" class="btn-secondary">İptal</button>
-          <button type="submit" id="btn-confirm-reset" class="btn-danger">Tüm Skorları Sil</button>
+          <button type="submit" id="btn-confirm-pin" class="btn-primary btn-compact">Kilidi Aç</button>
         </div>
       </form>
     </div>
@@ -467,6 +668,7 @@
 
   <!-- Uygulama Modülleri -->
   <script src="config.js"></script>
+  <script src="security.js"></script>
   <script src="scenarios.js"></script>
   <script src="audio.js"></script>
   <script src="storage.js"></script>

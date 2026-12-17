@@ -1,13 +1,14 @@
 /**
  * ============================================================================
- *  LİDERLİK TABLOSU VERİ KATMANI
- *  Firebase Realtime Database (CDN Compat SDK) + Otomatik localStorage Yedek Modu
+ *  KAHOOT TARZI SENKRONİZE ODA VERİ KATMANI (/rooms/{roomCode})
+ *  Firebase Realtime Database (CDN Compat SDK) + Tam Uyumlu localStorage Yedeği
  * ============================================================================
  */
 
 (function () {
-  const LOCAL_KEY = "iso27001_leaderboard_scores_v2";
-  const CHANNEL_NAME = "iso27001_leaderboard_sync_v2";
+  const LOCAL_ROOMS_KEY = "iso27001_kahoot_rooms_v2";
+  const LOCAL_SESSIONS_KEY = "iso27001_kahoot_sessions_v2";
+  const CHANNEL_NAME = "iso27001_kahoot_sync_v2";
 
   function isPlaceholder(val) {
     if (!val || typeof val !== "string") return true;
@@ -27,12 +28,8 @@
       window.firebaseConfig ||
       null;
     if (!raw || typeof raw !== "object") return null;
+    if (isPlaceholder(raw.apiKey) || isPlaceholder(raw.projectId)) return null;
 
-    if (isPlaceholder(raw.apiKey) || isPlaceholder(raw.projectId)) {
-      return null;
-    }
-
-    // databaseURL eksik veya yer tutucuysa projectId üzerinden standart RTDB URL'sini türet
     const resolved = { ...raw };
     if (isPlaceholder(resolved.databaseURL)) {
       resolved.databaseURL = `https://${resolved.projectId.trim()}-default-rtdb.firebaseio.com`;
@@ -40,26 +37,72 @@
     return resolved;
   }
 
-  function sortEntries(entries) {
-    return [...entries].sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
-      const aTime = typeof a.avgTime === "number" ? a.avgTime : 99;
-      const bTime = typeof b.avgTime === "number" ? b.avgTime : 99;
+  function fisherYates(list) {
+    const arr = [...list];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function buildSharedQuestionOrder() {
+    const all = window.GAME_SCENARIOS || [];
+    const easy = all.filter((s) => s.difficulty === "easy").map((s) => s.id);
+    const medium = all.filter((s) => s.difficulty === "medium").map((s) => s.id);
+    const hard = all.filter((s) => s.difficulty === "hard").map((s) => s.id);
+    return [...fisherYates(easy), ...fisherYates(medium), ...fisherYates(hard)];
+  }
+
+  function normalizeRoomCode(rawCode) {
+    if (window.SecurityUtils && typeof window.SecurityUtils.sanitizeRoomCode === "function") {
+      return window.SecurityUtils.sanitizeRoomCode(rawCode);
+    }
+    return String(rawCode || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 10);
+  }
+
+  function sanitizeName(raw) {
+    if (window.SecurityUtils && typeof window.SecurityUtils.sanitizeDisplayName === "function") {
+      return window.SecurityUtils.sanitizeDisplayName(raw, 25);
+    }
+    return String(raw || "").replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9 ]+/g, "").trim().slice(0, 25);
+  }
+
+  function generateRoomCode() {
+    const num = Math.floor(100 + Math.random() * 900);
+    return `ISO-${num}`;
+  }
+
+  function generatePlayerId() {
+    return "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function extractPlayersArray(roomObj) {
+    if (!roomObj || !roomObj.players || typeof roomObj.players !== "object") return [];
+    return Object.keys(roomObj.players)
+      .map((pid) => ({ playerId: pid, ...roomObj.players[pid] }))
+      .filter((p) => p && typeof p === "object");
+  }
+
+  function sortPlayersByScore(playersList) {
+    return [...playersList].sort((a, b) => {
+      if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+      if ((b.correctCount || 0) !== (a.correctCount || 0)) return (b.correctCount || 0) - (a.correctCount || 0);
+      const aTime = typeof a.avgTime === "number" && a.avgTime > 0 ? a.avgTime : 999;
+      const bTime = typeof b.avgTime === "number" && b.avgTime > 0 ? b.avgTime : 999;
       if (aTime !== bTime) return aTime - bTime;
-      return (a.timestamp || 0) - (b.timestamp || 0);
+      return (a.joinedAt || 0) - (b.joinedAt || 0);
     });
   }
 
-  class LeaderboardStore {
+  class RoomStore {
     constructor() {
       this.mode = "local"; // "firebase" | "local"
       this.connectionState = "local"; // "connected" | "connecting" | "local"
-      this.dbRef = null;
-      this.connectedRef = null;
-      this.listeners = new Set();
+      this.db = null;
+      this.roomsPath = (window.APP_CONFIG && window.APP_CONFIG.firebaseRoomsPath) || "rooms";
       this.statusListeners = new Set();
-      this.firebaseListenerBound = false;
+      this.localRoomSubscribers = new Map();
       this.channel = null;
       this.lastError = null;
       this.init();
@@ -67,23 +110,17 @@
 
     init() {
       const cfg = resolveFirebaseConfig();
-      const path =
-        (window.APP_CONFIG && window.APP_CONFIG.firebaseScoresPath) ||
-        "iso27001_leaderboard/scores";
 
       if (typeof window.firebase !== "undefined" && cfg) {
         try {
           if (!window.firebase.apps || window.firebase.apps.length === 0) {
             window.firebase.initializeApp(cfg);
           }
-          const db = window.firebase.database();
-          this.dbRef = db.ref(path);
-          this.connectedRef = db.ref(".info/connected");
+          this.db = window.firebase.database();
           this.mode = "firebase";
           this.setConnectionState("connecting");
 
-          // Gerçek zamanlı Firebase bağlantı durumunu izle
-          this.connectedRef.on("value", (snap) => {
+          this.db.ref(".info/connected").on("value", (snap) => {
             if (this.mode !== "firebase") return;
             if (snap.val() === true) {
               this.setConnectionState("connected");
@@ -93,7 +130,7 @@
           });
         } catch (err) {
           console.warn("[ISO-27001] Firebase başlatılamadı, yerel moda geçiliyor:", err);
-          this.lastError = err && err.message ? err.message : "Firebase başlatma hatası";
+          this.lastError = err && err.message ? err.message : "Firebase hatası";
           this.mode = "local";
           this.setConnectionState("local");
         }
@@ -102,10 +139,9 @@
         this.setConnectionState("local");
       }
 
-      // Yerel test modunda sekmeler arası canlı senkronizasyon
       window.addEventListener("storage", (e) => {
-        if (e.key === LOCAL_KEY && this.mode === "local") {
-          this.notifyListeners(this.readLocal());
+        if (e.key === LOCAL_ROOMS_KEY && this.mode === "local") {
+          this.notifyAllLocalSubscribers();
         }
       });
 
@@ -114,7 +150,7 @@
           this.channel = new BroadcastChannel(CHANNEL_NAME);
           this.channel.onmessage = () => {
             if (this.mode === "local") {
-              this.notifyListeners(this.readLocal());
+              this.notifyAllLocalSubscribers();
             }
           };
         } catch (_) {
@@ -128,7 +164,7 @@
       this.connectionState = nextState;
       this.statusListeners.forEach((cb) => {
         try {
-          cb({ mode: this.mode, connectionState: this.connectionState, error: this.lastError });
+          cb(this.getStatus());
         } catch (_) {}
       });
     }
@@ -148,230 +184,395 @@
     subscribeStatus(callback) {
       this.statusListeners.add(callback);
       callback(this.getStatus());
-      return () => {
-        this.statusListeners.delete(callback);
-      };
+      return () => this.statusListeners.delete(callback);
     }
 
-    readLocal() {
+    readLocalRooms() {
       try {
-        const raw = localStorage.getItem(LOCAL_KEY);
-        if (!raw) return [];
+        const raw = localStorage.getItem(LOCAL_ROOMS_KEY);
+        if (!raw) return {};
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? sortEntries(parsed) : [];
+        return parsed && typeof parsed === "object" ? parsed : {};
       } catch (_) {
-        return [];
+        return {};
       }
     }
 
-    writeLocal(entries) {
+    writeLocalRooms(roomsObj) {
       try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(entries));
+        localStorage.setItem(LOCAL_ROOMS_KEY, JSON.stringify(roomsObj));
       } catch (err) {
         console.warn("[ISO-27001] localStorage yazılamadı:", err);
       }
       if (this.channel) {
         try {
-          this.channel.postMessage({ type: "update", ts: Date.now() });
+          this.channel.postMessage({ type: "rooms-updated", ts: Date.now() });
         } catch (_) {}
       }
+      this.notifyAllLocalSubscribers();
     }
 
-    notifyListeners(entries) {
-      const sorted = sortEntries(entries);
-      this.listeners.forEach((cb) => {
-        try {
-          cb(sorted);
-        } catch (err) {
-          console.error(err);
-        }
+    notifyAllLocalSubscribers() {
+      const rooms = this.readLocalRooms();
+      this.localRoomSubscribers.forEach((cbSet, code) => {
+        const room = rooms[code] || null;
+        cbSet.forEach((cb) => {
+          try {
+            cb(room);
+          } catch (_) {}
+        });
       });
     }
 
-    subscribe(callback) {
-      this.listeners.add(callback);
+    roomRef(roomCode) {
+      return this.db.ref(`${this.roomsPath}/${roomCode}`);
+    }
 
-      if (this.mode === "firebase" && this.dbRef) {
-        if (!this.firebaseListenerBound) {
-          this.firebaseListenerBound = true;
-          this.dbRef.on(
-            "value",
-            (snapshot) => {
-              this.setConnectionState("connected");
-              const val = snapshot.val();
-              const list = [];
-              if (val && typeof val === "object") {
-                Object.keys(val).forEach((key) => {
-                  const item = val[key];
-                  if (item && typeof item === "object") {
-                    list.push({ id: key, ...item });
-                  }
-                });
-              }
-              this.notifyListeners(list);
-            },
-            (err) => {
-              console.warn("[ISO-27001] Firebase okuma hatası, yerel moda düşülüyor:", err);
-              this.lastError = err && err.message ? err.message : "Firebase erişim hatası";
-              this.mode = "local";
-              this.setConnectionState("local");
-              this.notifyListeners(this.readLocal());
-            }
-          );
-        } else {
-          this.dbRef
-            .once("value")
-            .then((snapshot) => {
-              this.setConnectionState("connected");
-              const val = snapshot.val();
-              const list = [];
-              if (val && typeof val === "object") {
-                Object.keys(val).forEach((key) => {
-                  const item = val[key];
-                  if (item && typeof item === "object") {
-                    list.push({ id: key, ...item });
-                  }
-                });
-              }
-              callback(sortEntries(list));
-            })
-            .catch(() => {
-              callback(this.readLocal());
-            });
-        }
-      } else {
-        callback(this.readLocal());
+    // ---------- Oda Yaşam Döngüsü (/rooms/{roomCode}) ----------
+    async createRoom() {
+      let code = generateRoomCode();
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const existing = await this.getRoom(code);
+        if (!existing) break;
+        code = generateRoomCode();
       }
+
+      const roomPayload = {
+        roomCode: code,
+        status: "lobby",
+        currentQuestion: -1,
+        questionState: "idle",
+        questionStartedAt: null,
+        questionDurationSec: 45,
+        questionOrder: buildSharedQuestionOrder(),
+        createdAt: Date.now(),
+        finishedAt: null,
+        players: {}
+      };
+
+      if (this.mode === "firebase" && this.db) {
+        await this.roomRef(code).set(roomPayload);
+        this.setConnectionState("connected");
+      } else {
+        const rooms = this.readLocalRooms();
+        rooms[code] = roomPayload;
+        this.writeLocalRooms(rooms);
+      }
+      return roomPayload;
+    }
+
+    async getRoom(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      if (!code) return null;
+
+      if (this.mode === "firebase" && this.db) {
+        try {
+          const snap = await this.roomRef(code).once("value");
+          this.setConnectionState("connected");
+          return snap.val() || null;
+        } catch (err) {
+          console.warn("[ISO-27001] Oda okuma hatası:", err);
+          return null;
+        }
+      }
+      const rooms = this.readLocalRooms();
+      return rooms[code] || null;
+    }
+
+    subscribeRoom(rawCode, callback) {
+      const code = normalizeRoomCode(rawCode);
+      if (!code) return () => {};
+
+      if (this.mode === "firebase" && this.db) {
+        const ref = this.roomRef(code);
+        const onVal = (snap) => {
+          this.setConnectionState("connected");
+          callback(snap.val() || null);
+        };
+        const onErr = (err) => {
+          console.warn("[ISO-27001] Firebase oda dinleme hatası:", err);
+          this.lastError = err && err.message ? err.message : "Firebase erişim hatası";
+          this.mode = "local";
+          this.setConnectionState("local");
+          const rooms = this.readLocalRooms();
+          callback(rooms[code] || null);
+        };
+        ref.on("value", onVal, onErr);
+        return () => ref.off("value", onVal);
+      }
+
+      if (!this.localRoomSubscribers.has(code)) {
+        this.localRoomSubscribers.set(code, new Set());
+      }
+      this.localRoomSubscribers.get(code).add(callback);
+      callback(this.readLocalRooms()[code] || null);
 
       return () => {
-        this.listeners.delete(callback);
-      };
-    }
-
-    async submitScore(entry) {
-      const payload = {
-        playerName: String(entry.playerName || "Anonim").trim().slice(0, 40),
-        companyName: String(entry.companyName || "Adsız Şirket").trim().slice(0, 40),
-        score: Number(entry.score) || 0,
-        accuracy: Number(entry.accuracy) || 0,
-        correctCount: Number(entry.correctCount) || 0,
-        totalQuestions: Number(entry.totalQuestions) || 12,
-        avgTime: Number(entry.avgTime) || 0,
-        rankTitle: String(entry.rankTitle || ""),
-        shieldsUsed: Number(entry.shieldsUsed) || 0,
-        timestamp: Date.now()
-      };
-
-      if (this.mode === "firebase" && this.dbRef) {
-        try {
-          const ref = await this.dbRef.push(payload);
-          this.setConnectionState("connected");
-          return { ok: true, mode: "firebase", id: ref.key };
-        } catch (err) {
-          console.warn("[ISO-27001] Firebase kayıt hatası, localStorage yedekleniyor:", err);
-          const current = this.readLocal();
-          const id = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-          current.push({ id, ...payload });
-          this.writeLocal(current);
-          return { ok: true, mode: "local-fallback", id };
+        const set = this.localRoomSubscribers.get(code);
+        if (set) {
+          set.delete(callback);
+          if (set.size === 0) this.localRoomSubscribers.delete(code);
         }
+      };
+    }
+
+    async startGame(rawCode, durationSec = 45) {
+      const code = normalizeRoomCode(rawCode);
+      const patch = {
+        status: "playing",
+        currentQuestion: 0,
+        questionState: "answering",
+        questionStartedAt: Date.now(),
+        questionDurationSec: Number(durationSec) || 45,
+        finishedAt: null
+      };
+      return this.updateRoom(code, patch);
+    }
+
+    async revealQuestion(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      return this.updateRoom(code, {
+        questionState: "reveal"
+      });
+    }
+
+    async nextQuestion(rawCode, nextIndex, durationSec) {
+      const code = normalizeRoomCode(rawCode);
+      return this.updateRoom(code, {
+        status: "playing",
+        currentQuestion: Number(nextIndex),
+        questionState: "answering",
+        questionStartedAt: Date.now(),
+        questionDurationSec: Number(durationSec) || 45
+      });
+    }
+
+    async finishRoom(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      return this.updateRoom(code, {
+        status: "finished",
+        questionState: "reveal",
+        finishedAt: Date.now()
+      });
+    }
+
+    async updateRoom(code, patch) {
+      if (this.mode === "firebase" && this.db) {
+        await this.roomRef(code).update(patch);
+        this.setConnectionState("connected");
       } else {
-        const current = this.readLocal();
-        const id = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-        current.push({ id, ...payload });
-        this.writeLocal(current);
-        this.notifyListeners(current);
-        return { ok: true, mode: "local", id };
+        const rooms = this.readLocalRooms();
+        if (rooms[code]) {
+          rooms[code] = { ...rooms[code], ...patch };
+          this.writeLocalRooms(rooms);
+        }
       }
+      return patch;
     }
 
-    async clearScores() {
-      if (this.mode === "firebase" && this.dbRef) {
-        await this.dbRef.remove();
-        return { ok: true, mode: "firebase" };
+    async joinRoom(rawCode, { playerId, playerName, companyName }) {
+      const code = normalizeRoomCode(rawCode);
+      const room = await this.getRoom(code);
+
+      if (!room) {
+        return {
+          ok: false,
+          reason: "not_found",
+          message: "Bu oda kodu bulunamadı. Lütfen ekrandaki kodu kontrol edin."
+        };
       }
-      this.writeLocal([]);
-      this.notifyListeners([]);
-      return { ok: true, mode: "local" };
+
+      const players = room.players || {};
+      const existingSelf = playerId && players[playerId] ? players[playerId] : null;
+
+      // Aynı oyuncu sayfayı yenilerse mevcut kaydına bağlanır (kopya oluşmaz)
+      if (existingSelf) {
+        return {
+          ok: true,
+          room,
+          player: { playerId, ...existingSelf },
+          rejoined: true
+        };
+      }
+
+      // Oda "lobby" dışında kilitlidir — yeni katılımcı giremez
+      if (room.status !== "lobby") {
+        return {
+          ok: false,
+          reason: "locked",
+          message: "Bu oda kilitli veya oyun zaten başladı."
+        };
+      }
+
+      const safePlayer = sanitizeName(playerName);
+      const safeCompany = sanitizeName(companyName);
+      if (safePlayer.length < 2 || safeCompany.length < 2) {
+        return {
+          ok: false,
+          reason: "invalid_input",
+          message: "Ad Soyad ve Şirket Adı yalnızca harf, rakam ve boşluk içerebilir (2–25 karakter)."
+        };
+      }
+
+      const pid = playerId || generatePlayerId();
+      const startScore = (window.APP_CONFIG && window.APP_CONFIG.game && window.APP_CONFIG.game.startingScore) || 500;
+      const playerRecord = {
+        playerId: pid,
+        playerName: safePlayer,
+        companyName: safeCompany,
+        joinedAt: Date.now(),
+        score: startScore,
+        streak: 0,
+        hasShield: false,
+        shieldsUsed: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        totalReactionSec: 0,
+        avgTime: 0,
+        rankTitle: "",
+        answers: {}
+      };
+
+      if (this.mode === "firebase" && this.db) {
+        await this.roomRef(code).child("players").child(pid).set(playerRecord);
+        this.setConnectionState("connected");
+      } else {
+        const rooms = this.readLocalRooms();
+        if (!rooms[code]) return { ok: false, reason: "not_found", message: "Oda bulunamadı." };
+        rooms[code].players = rooms[code].players || {};
+        rooms[code].players[pid] = playerRecord;
+        this.writeLocalRooms(rooms);
+      }
+
+      return { ok: true, room, player: playerRecord, rejoined: false };
     }
 
-    async seedDemoData() {
-      const demo = [
-        {
-          id: "demo-1",
-          playerName: "Elif Yılmaz",
-          companyName: "KalkanTech A.Ş.",
-          score: 2645,
-          accuracy: 92,
-          correctCount: 11,
-          totalQuestions: 12,
-          avgTime: 6.4,
-          rankTitle: "CISO Patronu",
-          shieldsUsed: 1,
-          timestamp: Date.now() - 180000
+    async recordPlayerAnswer(rawCode, playerId, qIndex, answerPayload, statsPatch) {
+      const code = normalizeRoomCode(rawCode);
+      const qKey = String(qIndex);
+      if (!code || !playerId) return { ok: false };
+
+      if (this.mode === "firebase" && this.db) {
+        const playerRef = this.roomRef(code).child("players").child(playerId);
+        // Aynı soru için mükerrer yazımı önle
+        const existingSnap = await playerRef.child("answers").child(qKey).once("value");
+        if (existingSnap.val()) {
+          return { ok: true, alreadyRecorded: true };
+        }
+        await playerRef.child("answers").child(qKey).set(answerPayload);
+        await playerRef.update(statsPatch);
+        this.setConnectionState("connected");
+        return { ok: true, alreadyRecorded: false };
+      }
+
+      const rooms = this.readLocalRooms();
+      const player = rooms[code] && rooms[code].players && rooms[code].players[playerId];
+      if (!player) return { ok: false };
+      player.answers = player.answers || {};
+      if (player.answers[qKey]) {
+        return { ok: true, alreadyRecorded: true };
+      }
+      player.answers[qKey] = answerPayload;
+      Object.assign(player, statsPatch);
+      this.writeLocalRooms(rooms);
+      return { ok: true, alreadyRecorded: false };
+    }
+
+    async seedDemoPlayers(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      if (this.mode !== "local" || !code) return;
+      const rooms = this.readLocalRooms();
+      if (!rooms[code]) return;
+
+      const demo = {
+        demo_p1: {
+          playerId: "demo_p1",
+          playerName: "Elif Yilmaz",
+          companyName: "KalkanTech",
+          joinedAt: Date.now() - 30000,
+          score: 500,
+          streak: 0,
+          hasShield: false,
+          shieldsUsed: 0,
+          correctCount: 0,
+          answeredCount: 0,
+          totalReactionSec: 0,
+          avgTime: 0,
+          rankTitle: "",
+          answers: {}
         },
-        {
-          id: "demo-2",
+        demo_p2: {
+          playerId: "demo_p2",
           playerName: "Burak Kaya",
           companyName: "Anadolu FinTech",
-          score: 2290,
-          accuracy: 83,
-          correctCount: 10,
-          totalQuestions: 12,
-          avgTime: 8.1,
-          rankTitle: "CISO Patronu",
-          shieldsUsed: 1,
-          timestamp: Date.now() - 150000
+          joinedAt: Date.now() - 22000,
+          score: 500,
+          streak: 0,
+          hasShield: false,
+          shieldsUsed: 0,
+          correctCount: 0,
+          answeredCount: 0,
+          totalReactionSec: 0,
+          avgTime: 0,
+          rankTitle: "",
+          answers: {}
         },
-        {
-          id: "demo-3",
+        demo_p3: {
+          playerId: "demo_p3",
           playerName: "Deniz Arslan",
           companyName: "Marmara Bulut",
-          score: 1780,
-          accuracy: 75,
-          correctCount: 9,
-          totalQuestions: 12,
-          avgTime: 9.5,
-          rankTitle: "Güvenlik Uzmanı",
+          joinedAt: Date.now() - 15000,
+          score: 500,
+          streak: 0,
+          hasShield: false,
           shieldsUsed: 0,
-          timestamp: Date.now() - 120000
-        },
-        {
-          id: "demo-4",
-          playerName: "Caner Demir",
-          companyName: "Boğaziçi Lojistik",
-          score: 1040,
-          accuracy: 58,
-          correctCount: 7,
-          totalQuestions: 12,
-          avgTime: 11.8,
-          rankTitle: "Stajyer Denetçi",
-          shieldsUsed: 0,
-          timestamp: Date.now() - 90000
-        },
-        {
-          id: "demo-5",
-          playerName: "Merve Öztürk",
-          companyName: "Ege E-Ticaret",
-          score: 410,
-          accuracy: 42,
-          correctCount: 5,
-          totalQuestions: 12,
-          avgTime: 14.3,
-          rankTitle: "Şirket Hacklendi!",
-          shieldsUsed: 0,
-          timestamp: Date.now() - 60000
+          correctCount: 0,
+          answeredCount: 0,
+          totalReactionSec: 0,
+          avgTime: 0,
+          rankTitle: "",
+          answers: {}
         }
-      ];
+      };
 
-      if (this.mode === "local") {
-        const existing = this.readLocal();
-        const merged = [...existing, ...demo];
-        this.writeLocal(merged);
-        this.notifyListeners(merged);
+      rooms[code].players = { ...(rooms[code].players || {}), ...demo };
+      this.writeLocalRooms(rooms);
+    }
+
+    // ---------- Anti-Duplicate Oturum Kaydı ({ roomCode, playerId }) ----------
+    getRoomSession(rawCode) {
+      const code = normalizeRoomCode(rawCode);
+      if (!code) return null;
+      try {
+        const all = JSON.parse(localStorage.getItem(LOCAL_SESSIONS_KEY) || "{}");
+        return all[code] || null;
+      } catch (_) {
+        return null;
       }
+    }
+
+    saveRoomSession(rawCode, { playerId, playerName, companyName }) {
+      const code = normalizeRoomCode(rawCode);
+      if (!code || !playerId) return;
+      try {
+        const all = JSON.parse(localStorage.getItem(LOCAL_SESSIONS_KEY) || "{}");
+        all[code] = {
+          roomCode: code,
+          playerId,
+          playerName: sanitizeName(playerName),
+          companyName: sanitizeName(companyName),
+          savedAt: Date.now()
+        };
+        localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(all));
+      } catch (_) {}
     }
   }
 
-  window.LeaderboardStore = new LeaderboardStore();
+  window.RoomUtils = {
+    normalizeRoomCode,
+    extractPlayersArray,
+    sortPlayersByScore
+  };
+
+  window.RoomStore = new RoomStore();
 })();

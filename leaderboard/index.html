@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liderlik Tablosu – Şirketi Kurtar! ISO 27001</title>
-  <meta http-equiv="refresh" content="0; url=../#leaderboard" />
+  <title>Yönetici Paneli & Liderlik Tablosu – Şirketi Kurtar! ISO 27001</title>
   <script>
-    window.location.replace("../#leaderboard");
+    (function () {
+      var params = window.location.search || "";
+      window.location.replace("../" + params + "#leaderboard");
+    })();
   </script>
 </head>
 <body style="background:#060d1f;color:#e2e8f0;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-  <p>Liderlik tablosuna yönlendiriliyor... <a href="../#leaderboard" style="color:#22d3ee;">Tıklayın</a></p>
+  <p>Yönetici paneline yönlendiriliyor... <a href="../#leaderboard" style="color:#22d3ee;">Tıklayın</a></p>
 </body>
 </html>
