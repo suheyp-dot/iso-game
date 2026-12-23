@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+  <defs>
+    <linearGradient id="techBg" x1="8" y1="8" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="chipBody" x1="20" y1="20" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <circle cx="40" cy="40" r="35" fill="url(#techBg)"/>
+  <!-- Pins -->
+  <g stroke="#22D3EE" stroke-width="3.2" stroke-linecap="round">
+    <line x1="30" y1="14" x2="30" y2="22"/>
+    <line x1="40" y1="12" x2="40" y2="22"/>
+    <line x1="50" y1="14" x2="50" y2="22"/>
+    <line x1="30" y1="58" x2="30" y2="66"/>
+    <line x1="40" y1="58" x2="40" y2="68"/>
+    <line x1="50" y1="58" x2="50" y2="66"/>
+    <line x1="14" y1="30" x2="22" y2="30"/>
+    <line x1="12" y1="40" x2="22" y2="40"/>
+    <line x1="14" y1="50" x2="22" y2="50"/>
+    <line x1="58" y1="30" x2="66" y2="30"/>
+    <line x1="58" y1="40" x2="68" y2="40"/>
+    <line x1="58" y1="50" x2="66" y2="50"/>
+  </g>
+  <!-- Chip Outer Frame -->
+  <rect x="21" y="21" width="38" height="38" rx="10" fill="url(#chipBody)" stroke="#0F172A" stroke-width="2.6"/>
+  <!-- Inner Core -->
+  <rect x="29" y="29" width="22" height="22" rx="6" fill="#0F172A" stroke="#7DD3FC" stroke-width="1.8"/>
+  <!-- Lightning Core -->
+  <path d="M41.5 32.5L35 41H40L38.5 47.5L45 39H40L41.5 32.5Z" fill="#FDE047"/>
+  <!-- Sparkle -->
+  <circle cx="62" cy="19" r="4" fill="#34D399" stroke="#0F172A" stroke-width="1.8"/>
+</svg>

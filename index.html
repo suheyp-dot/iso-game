@@ -95,11 +95,11 @@
       <div class="onboarding-card glass-card">
         <div class="hero-emblem">
           <img
-            src="assets/hero-emblem.png"
+            src="assets/hero-emblem.svg"
             alt="ISO 27001 Güvenlik Müfettişi Amblemi"
             class="hero-emblem-img"
-            width="84"
-            height="84"
+            width="92"
+            height="92"
           />
         </div>
 
@@ -144,54 +144,62 @@
             />
           </div>
 
-          <!-- İsteğe Bağlı Şirket & Müfettiş Avatarı Seçici (Varsayılan ön seçili) -->
+          <div class="form-group">
+            <label for="input-company-name">Şirket Adı</label>
+            <input
+              type="text"
+              id="input-company-name"
+              name="companyName"
+              placeholder="Örn: TeknoKalkan A.S."
+              maxlength="25"
+              autocomplete="organization"
+              required
+            />
+          </div>
+
+          <!-- İsteğe Bağlı Şirket Sektörü & Karakter Seçici (Varsayılan ön seçili) -->
           <div class="picker-group">
             <div class="picker-label-row">
-              <span class="picker-label">Şirketini Seç</span>
+              <span class="picker-label">Şirket Sektörü</span>
               <span class="picker-opt">İsteğe bağlı</span>
             </div>
             <div id="company-picker" class="picker-grid" role="radiogroup" aria-label="Şirket sektörü seçimi">
               <button type="button" class="picker-tile" data-company="finans" data-label="Finans" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="landmark" data-icon-size="18"></span>
+                <img src="assets/sector-finans.svg" alt="" class="picker-illus" width="44" height="44" />
                 <span>Finans</span>
               </button>
               <button type="button" class="picker-tile is-selected" data-company="teknoloji" data-label="Teknoloji" role="radio" aria-checked="true">
-                <span class="picker-icon" data-icon="cpu" data-icon-size="18"></span>
+                <img src="assets/sector-teknoloji.svg" alt="" class="picker-illus" width="44" height="44" />
                 <span>Teknoloji</span>
               </button>
               <button type="button" class="picker-tile" data-company="eticaret" data-label="E-Ticaret" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="shopping-bag" data-icon-size="18"></span>
+                <img src="assets/sector-eticaret.svg" alt="" class="picker-illus" width="44" height="44" />
                 <span>E-Ticaret</span>
               </button>
               <button type="button" class="picker-tile" data-company="saglik" data-label="Sağlık" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="heart-pulse" data-icon-size="18"></span>
+                <img src="assets/sector-saglik.svg" alt="" class="picker-illus" width="44" height="44" />
                 <span>Sağlık</span>
               </button>
             </div>
-            <input type="hidden" id="input-company-name" name="companyName" value="Teknoloji" />
           </div>
 
           <div class="picker-group">
             <div class="picker-label-row">
-              <span class="picker-label">Müfettiş Avatarı</span>
+              <span class="picker-label">Karakter Seç</span>
               <span class="picker-opt">İsteğe bağlı</span>
             </div>
-            <div id="avatar-picker" class="picker-grid" role="radiogroup" aria-label="Müfettiş avatarı seçimi">
-              <button type="button" class="picker-tile is-selected" data-avatar="avatar-sentinel" role="radio" aria-checked="true">
-                <span class="picker-icon" data-icon="avatar-sentinel" data-icon-size="20"></span>
-                <span>Kalkan</span>
+            <div id="avatar-picker" class="picker-grid" role="radiogroup" aria-label="Karakter seçimi">
+              <button type="button" class="picker-tile picker-tile-avatar is-selected" data-avatar="avatar-sentinel" role="radio" aria-checked="true" aria-label="Karakter 1">
+                <img src="assets/char-sentinel.svg" alt="" class="picker-avatar-img" width="54" height="54" />
               </button>
-              <button type="button" class="picker-tile" data-avatar="avatar-analyst" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="avatar-analyst" data-icon-size="20"></span>
-                <span>Analist</span>
+              <button type="button" class="picker-tile picker-tile-avatar" data-avatar="avatar-analyst" role="radio" aria-checked="false" aria-label="Karakter 2">
+                <img src="assets/char-analyst.svg" alt="" class="picker-avatar-img" width="54" height="54" />
               </button>
-              <button type="button" class="picker-tile" data-avatar="avatar-guardian" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="avatar-guardian" data-icon-size="20"></span>
-                <span>Muhafız</span>
+              <button type="button" class="picker-tile picker-tile-avatar" data-avatar="avatar-guardian" role="radio" aria-checked="false" aria-label="Karakter 3">
+                <img src="assets/char-guardian.svg" alt="" class="picker-avatar-img" width="54" height="54" />
               </button>
-              <button type="button" class="picker-tile" data-avatar="avatar-auditor" role="radio" aria-checked="false">
-                <span class="picker-icon" data-icon="avatar-auditor" data-icon-size="20"></span>
-                <span>Denetçi</span>
+              <button type="button" class="picker-tile picker-tile-avatar" data-avatar="avatar-auditor" role="radio" aria-checked="false" aria-label="Karakter 4">
+                <img src="assets/char-auditor.svg" alt="" class="picker-avatar-img" width="54" height="54" />
               </button>
             </div>
           </div>

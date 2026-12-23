@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+  <defs>
+    <linearGradient id="medBg" x1="10" y1="8" x2="70" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="heartFill" x1="18" y1="18" x2="62" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+  </defs>
+  <circle cx="40" cy="40" r="35" fill="url(#medBg)"/>
+  <!-- Cartoon Heart -->
+  <path d="M40 65C40 65 15 50.5 15 32.5C15 23.8 21.8 17.5 29.8 17.5C34.4 17.5 38.2 19.8 40 23.2C41.8 19.8 45.6 17.5 50.2 17.5C58.2 17.5 65 23.8 65 32.5C65 50.5 40 65 40 65Z" fill="url(#heartFill)" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Gloss highlight -->
+  <path d="M23 28C23.8 24.5 26.8 22.5 30 22.5" stroke="#FFE4E6" stroke-width="3" stroke-linecap="round"/>
+  <!-- White Medical Cross -->
+  <rect x="36" y="29" width="8" height="22" rx="2.5" fill="#FFFFFF"/>
+  <rect x="29" y="36" width="22" height="8" rx="2.5" fill="#FFFFFF"/>
+  <!-- Pulse Sparkle Badge -->
+  <circle cx="60" cy="56" r="10" fill="#10B981" stroke="#0F172A" stroke-width="2.4"/>
+  <path d="M53.5 56H56.5L58.5 51.5L61 60L63 56H66.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

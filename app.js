@@ -340,9 +340,6 @@
     const preset = presets[companyKey] || presets.teknoloji || { id: "teknoloji", label: "Teknoloji" };
     state.selectedCompany = preset.id;
     state.selectedCompanyLabel = labelText || preset.label;
-    if (dom.inputCompanyName) {
-      dom.inputCompanyName.value = state.selectedCompanyLabel;
-    }
     if (dom.companyPicker) {
       dom.companyPicker.querySelectorAll(".picker-tile").forEach((btn) => {
         const active = btn.getAttribute("data-company") === state.selectedCompany;
@@ -779,10 +776,10 @@
 
     const code = SEC.sanitizeRoomCode(dom.inputRoomCode.value);
     const cleanPlayer = SEC.sanitizeDisplayName(dom.inputPlayerName.value, 25);
-    const fallbackCompany = state.selectedCompanyLabel || "Teknoloji";
-    const cleanCompany =
-      SEC.sanitizeDisplayName((dom.inputCompanyName && dom.inputCompanyName.value) || fallbackCompany, 25) ||
-      fallbackCompany;
+    const cleanCompany = SEC.sanitizeDisplayName(
+      dom.inputCompanyName ? dom.inputCompanyName.value : "",
+      25
+    );
 
     dom.inputRoomCode.value = code;
     dom.inputPlayerName.value = cleanPlayer;
@@ -798,6 +795,12 @@
       dom.formError.textContent = "Ad Soyad en az 2 karakter olmalıdır (yalnızca harf, rakam ve boşluk).";
       dom.formError.classList.remove("hidden");
       dom.inputPlayerName.focus();
+      return;
+    }
+    if (cleanCompany.length < 2) {
+      dom.formError.textContent = "Şirket Adı en az 2 karakter olmalıdır (yalnızca harf, rakam ve boşluk).";
+      dom.formError.classList.remove("hidden");
+      if (dom.inputCompanyName) dom.inputCompanyName.focus();
       return;
     }
 
@@ -2249,9 +2252,13 @@
 
     try {
       const savedPlayer = sessionStorage.getItem("iso_player_name");
+      const savedCompanyName = sessionStorage.getItem("iso_company_name");
       const savedCompanyKey = sessionStorage.getItem("iso_company_key");
       const savedAvatarKey = sessionStorage.getItem("iso_avatar_key");
       if (savedPlayer) dom.inputPlayerName.value = SEC.sanitizeDisplayName(savedPlayer, 25);
+      if (savedCompanyName && dom.inputCompanyName) {
+        dom.inputCompanyName.value = SEC.sanitizeDisplayName(savedCompanyName, 25);
+      }
       if (savedCompanyKey) selectCompanyTile(savedCompanyKey);
       else selectCompanyTile("teknoloji", "Teknoloji");
       if (savedAvatarKey) selectAvatarTile(savedAvatarKey);

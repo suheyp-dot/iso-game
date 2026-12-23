@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
+  <defs>
+    <clipPath id="c1"><circle cx="48" cy="48" r="42"/></clipPath>
+    <linearGradient id="bg1" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="42" fill="url(#bg1)"/>
+  <g clip-path="url(#c1)">
+    <!-- Shoulders / Cyber Hoodie -->
+    <path d="M16 94C18 74 30 66 48 66C66 66 78 74 80 94H16Z" fill="#0F172A" stroke="#0B1120" stroke-width="2.5"/>
+    <path d="M37 68L48 80L59 68" stroke="#22D3EE" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Neck -->
+    <rect x="42" y="58" width="12" height="12" rx="5" fill="#FDBA8C"/>
+    <!-- Hair Back -->
+    <path d="M24 44C23 24 34 15 49 16C65 17 73 27 72 44C72 49 69 52 67 52H29C27 52 24 48 24 44Z" fill="#1E293B" stroke="#0F172A" stroke-width="2.5"/>
+    <!-- Ears -->
+    <circle cx="27" cy="47" r="5" fill="#FDBA8C" stroke="#0F172A" stroke-width="2.2"/>
+    <circle cx="69" cy="47" r="5" fill="#FDBA8C" stroke="#0F172A" stroke-width="2.2"/>
+    <!-- Face -->
+    <rect x="29" y="25" width="38" height="39" rx="18" fill="#FED7AA" stroke="#0F172A" stroke-width="2.5"/>
+    <!-- Spiky Stylish Bangs -->
+    <path d="M27 36C29 22 40 16 52 18C63 20 69 27 69 36C64 31 58 29 52 32C47 28 38 28 27 36Z" fill="#1E293B" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Cyber Visor Goggles -->
+    <rect x="31" y="37" width="34" height="13" rx="6.5" fill="#06B6D4" stroke="#0F172A" stroke-width="2.4"/>
+    <path d="M36 41H45" stroke="#CFFAFE" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="57" cy="43.5" r="2.2" fill="#ECFEFF"/>
+    <!-- Rosy Cheeks & Smile -->
+    <ellipse cx="35" cy="53" rx="3.5" ry="2" fill="#FB7185" opacity="0.5"/>
+    <ellipse cx="61" cy="53" rx="3.5" ry="2" fill="#FB7185" opacity="0.5"/>
+    <path d="M42 54.5C44.5 57.5 51.5 57.5 54 54.5" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <circle cx="48" cy="48" r="42" stroke="#38BDF8" stroke-width="3"/>
+</svg>

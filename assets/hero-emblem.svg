@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <linearGradient id="shieldMain" x1="20" y1="12" x2="100" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="shieldInner" x1="32" y1="22" x2="88" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="lockGold" x1="42" y1="54" x2="78" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Decorative sparkles (transparent background) -->
+  <path d="M16 28L18.5 22L21 28L27 30.5L21 33L18.5 39L16 33L10 30.5L16 28Z" fill="#38BDF8"/>
+  <path d="M101 18L102.8 13.5L104.6 18L109 19.8L104.6 21.6L102.8 26L101 21.6L96.5 19.8L101 18Z" fill="#FBBF24"/>
+  <circle cx="105" cy="86" r="4.5" fill="#34D399"/>
+  <circle cx="17" cy="82" r="3.5" fill="#F472B6"/>
+  <!-- Outer Shield -->
+  <path d="M60 10L100 24V58C100 83 82.5 101.5 60 110C37.5 101.5 20 83 20 58V24L60 10Z" fill="url(#shieldMain)" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Shield glossy top highlight -->
+  <path d="M60 15L94 27V44C76 38 44 38 26 44V27L60 15Z" fill="#FFFFFF" opacity="0.22"/>
+  <!-- Inner Slate Shield -->
+  <path d="M60 21L90 31.5V57.5C90 77 76.5 92.2 60 99.5C43.5 92.2 30 77 30 57.5V31.5L60 21Z" fill="url(#shieldInner)" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Padlock Shackle -->
+  <path d="M48 56V46C48 39.4 53.4 34 60 34C66.6 34 72 39.4 72 46V56" stroke="#E2E8F0" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M48 56V46C48 39.4 53.4 34 60 34C66.6 34 72 39.4 72 46V56" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+  <!-- Padlock Body -->
+  <rect x="40" y="54" width="40" height="31" rx="9" fill="url(#lockGold)" stroke="#0F172A" stroke-width="3"/>
+  <rect x="44" y="58" width="12" height="6" rx="3" fill="#FEF9C3" opacity="0.75"/>
+  <!-- Keyhole -->
+  <circle cx="60" cy="67" r="4.5" fill="#0F172A"/>
+  <path d="M58 69L57 77H63L62 69H58Z" fill="#0F172A"/>
+  <!-- Emerald Check Badge -->
+  <circle cx="88" cy="84" r="15" fill="#10B981" stroke="#0F172A" stroke-width="3"/>
+  <path d="M81.5 84L86 88.5L94.5 79.5" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
+  <defs>
+    <clipPath id="c3"><circle cx="48" cy="48" r="42"/></clipPath>
+    <linearGradient id="bg3" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="42" fill="url(#bg3)"/>
+  <g clip-path="url(#c3)">
+    <!-- Trench Coat & Scarf -->
+    <path d="M16 94C18 74 30 66 48 66C66 66 78 74 80 94H16Z" fill="#334155" stroke="#0F172A" stroke-width="2.5"/>
+    <path d="M31 68C38 75 58 75 65 68L61 78C53 82 43 82 35 78L31 68Z" fill="#10B981" stroke="#0F172A" stroke-width="2.2"/>
+    <!-- Neck -->
+    <rect x="42" y="58" width="12" height="12" rx="5" fill="#D99B6C"/>
+    <!-- Ears -->
+    <circle cx="28" cy="47" r="4.8" fill="#D99B6C" stroke="#0F172A" stroke-width="2.2"/>
+    <circle cx="68" cy="47" r="4.8" fill="#D99B6C" stroke="#0F172A" stroke-width="2.2"/>
+    <!-- Face -->
+    <rect x="30" y="27" width="36" height="37" rx="17" fill="#E6AE82" stroke="#0F172A" stroke-width="2.5"/>
+    <!-- Detective Cap -->
+    <path d="M24 33C26 19 36 14 48 14C60 14 70 19 72 33H24Z" fill="#1E293B" stroke="#0F172A" stroke-width="2.5"/>
+    <path d="M19 33C29 29 67 29 77 33C75 37 64 38 48 38C32 38 21 37 19 33Z" fill="#0F172A" stroke="#0F172A" stroke-width="2"/>
+    <!-- Gold Badge on Cap -->
+    <circle cx="48" cy="24" r="4.5" fill="#FDE047" stroke="#0F172A" stroke-width="1.8"/>
+    <!-- Expressive Eyes -->
+    <circle cx="40" cy="45" r="3" fill="#0F172A"/>
+    <circle cx="56" cy="45" r="3" fill="#0F172A"/>
+    <circle cx="41" cy="43.8" r="1.1" fill="#FFFFFF"/>
+    <circle cx="57" cy="43.8" r="1.1" fill="#FFFFFF"/>
+    <!-- Warm Smile -->
+    <ellipse cx="35" cy="52" rx="3.2" ry="1.8" fill="#F43F5E" opacity="0.35"/>
+    <ellipse cx="61" cy="52" rx="3.2" ry="1.8" fill="#F43F5E" opacity="0.35"/>
+    <path d="M41.5 53.5C44.5 57.5 51.5 57.5 54.5 53.5" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <circle cx="48" cy="48" r="42" stroke="#FCD34D" stroke-width="3"/>
+</svg>

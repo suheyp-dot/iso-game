@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+  <defs>
+    <linearGradient id="ecomBg" x1="10" y1="10" x2="70" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="bagBody" x1="18" y1="26" x2="60" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+  </defs>
+  <circle cx="40" cy="40" r="35" fill="url(#ecomBg)"/>
+  <!-- Bag Handle -->
+  <path d="M29 30V23C29 17.5 33.5 13 39 13C44.5 13 49 17.5 49 23V30" stroke="#FDE047" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M29 30V23C29 17.5 33.5 13 39 13C44.5 13 49 17.5 49 23V30" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" opacity="0.35"/>
+  <!-- Shopping Bag -->
+  <path d="M20 29H58L62 61C62.3 63.4 60.4 65.5 58 65.5H20C17.6 65.5 15.7 63.4 16 61L20 29Z" fill="url(#bagBody)" stroke="#0F172A" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Highlight & Smile Strap -->
+  <path d="M31 38C31 43 34.5 46 39 46C43.5 46 47 43 47 38" stroke="#FFF1F2" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="31" cy="36" r="2.2" fill="#0F172A"/>
+  <circle cx="47" cy="36" r="2.2" fill="#0F172A"/>
+  <!-- Delivery Star Badge -->
+  <circle cx="59" cy="24" r="10" fill="#06B6D4" stroke="#0F172A" stroke-width="2.4"/>
+  <path d="M59 18L60.8 21.8L65 22.3L61.9 25.1L62.7 29.2L59 27.2L55.3 29.2L56.1 25.1L53 22.3L57.2 21.8L59 18Z" fill="#FEF08A"/>
+</svg>
