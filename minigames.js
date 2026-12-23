@@ -120,7 +120,7 @@
       id: "mg-server",
       type: "minigame",
       title: "Sunucu & Yedekleme Mimarisi",
-      goal: "Ekipman seçip doğru odaya yerleştir ve yangın tatbikatını başlat.",
+      goal: "Doğru 4 ekipmanı yerleştir, şifreli fiber kabloyu bağla ve test et.",
       controlCode: "Fiziksel Güvenlik",
       controlTitle: "Sunucu Koruması ve Uzak Yedekleme",
       department: "Altyapı Güvenliği",
@@ -129,12 +129,12 @@
       basePoints: 220,
       maxSpeedBonus: 50,
       brief:
-        "4 ekipmanı doğru bölgelere yerleştirip yangın tatbikatını başlat.",
+        "Tuzak ekipmanları dışarıda bırakarak 4 doğru bileşeni yerleştir, şifreli fiber hattı bağla ve testi başlat.",
       revealSummary:
-        "Ana Sunucu + Yangın Söndürme + Biyometrik Kilit → Ana Oda; Yedekleme → Uzak Yedekleme (Off-site).",
+        "Ana Sunucu + Yangın Söndürme + Biyometrik Kilit → Ana Oda; Yedekleme → Uzak Merkez + Şifreli Fiber Hat (tuzaksız).",
       explanation:
-        "Yedekler ana sunucuyla aynı odada tutulursa felaket anında tüm kurumsal veri kaybolur.",
-      takeaway: "Yedekler felaket kurtarma için ana sunucudan farklı uzak konumda saklanmalıdır."
+        "Yedekler ana sunucudan uzak konumda, şifreli replikasyon hattıyla korunmalı; yetkisiz cihazlar sunucu odasına alınmamalıdır.",
+      takeaway: "Yedekler uzak konumda şifreli hatla korunur; riskli cihazlar sunucu odasına konulmaz."
     },
     {
       id: "mg-pipeline",
@@ -1757,22 +1757,144 @@
   // ==========================================================================
   //  3. SUNUCU & YEDEKLEME MİMARİSİ
   // ==========================================================================
+  // ==========================================================================
+  //  3. SUNUCU & YEDEKLEME MİMARİSİ (4 DOĞRU + 4 TUZAK + ŞİFRELİ FİBER KABLO)
+  // ==========================================================================
   const SERVER_ITEMS = [
-    { id: "main-server", label: "Ana Sunucu", imgSrc: "assets/item-server.svg", target: "main" },
-    { id: "backup", label: "Yedekleme", imgSrc: "assets/item-backup.svg", target: "offsite" },
-    { id: "fire-suppression", label: "Yangın Söndürme", imgSrc: "assets/item-fire.svg", target: "main" },
-    { id: "biometric-lock", label: "Biyometrik Kilit", imgSrc: "assets/item-biometric.svg", target: "main" }
+    { id: "main-server", label: "Ana Sunucu", target: "main", isDistractor: false },
+    { id: "backup", label: "Yedekleme (Backup)", target: "offsite", isDistractor: false },
+    { id: "fire-suppression", label: "Yangın Söndürme", target: "main", isDistractor: false },
+    { id: "biometric-lock", label: "Biyometrik Kilit", target: "main", isDistractor: false },
+    { id: "personal-usb", label: "Kişisel USB Bellek", target: null, isDistractor: true },
+    { id: "open-wifi", label: "Şifresiz Wi-Fi Modem", target: null, isDistractor: true },
+    { id: "desk-printer", label: "Masaüstü Yazıcı", target: null, isDistractor: true },
+    { id: "guest-network", label: "Açık Misafir Ağı", target: null, isDistractor: true }
   ];
+
+  function buildZoneIllustrationSvg(zoneKey) {
+    const svg = svgEl("svg", {
+      viewBox: "0 0 180 86",
+      class: "zone-illustration-svg",
+      "aria-hidden": "true"
+    });
+
+    if (zoneKey === "main") {
+      // Şeffaf arka planlı modern karanlık-tema uyumlu Ana Sunucu Odası illüstrasyonu
+      svg.appendChild(svgEl("ellipse", { cx: "90", cy: "76", rx: "66", ry: "7", fill: "rgba(6, 182, 212, 0.14)" }));
+      // Sol Kabin
+      svg.appendChild(svgEl("rect", { x: "30", y: "14", width: "44", height: "60", rx: "6", fill: "#1E293B", stroke: "#38BDF8", "stroke-width": "2" }));
+      [22, 36, 50].forEach((ry) => {
+        svg.appendChild(svgEl("rect", { x: "36", y: String(ry), width: "32", height: "10", rx: "2.5", fill: "#0F172A", stroke: "#334155", "stroke-width": "1" }));
+        svg.appendChild(svgEl("circle", { cx: "42", cy: String(ry + 5), r: "2", fill: "#10B981" }));
+        svg.appendChild(svgEl("circle", { cx: "48", cy: String(ry + 5), r: "2", fill: "#38BDF8" }));
+        svg.appendChild(svgEl("rect", { x: "54", y: String(ry + 3.5), width: "10", height: "3", rx: "1.5", fill: "#475569" }));
+      });
+      // Orta Ana Kabin
+      svg.appendChild(svgEl("rect", { x: "80", y: "8", width: "48", height: "66", rx: "6", fill: "#1E293B", stroke: "#06B6D4", "stroke-width": "2.2" }));
+      [16, 30, 44, 58].forEach((ry) => {
+        svg.appendChild(svgEl("rect", { x: "86", y: String(ry), width: "36", height: "10", rx: "2.5", fill: "#0F172A", stroke: "#334155", "stroke-width": "1" }));
+        svg.appendChild(svgEl("circle", { cx: "92", cy: String(ry + 5), r: "2", fill: "#10B981" }));
+        svg.appendChild(svgEl("circle", { cx: "98", cy: String(ry + 5), r: "2", fill: "#22D3EE" }));
+        svg.appendChild(svgEl("rect", { x: "105", y: String(ry + 3.5), width: "13", height: "3", rx: "1.5", fill: "#64748B" }));
+      });
+      // Güvenlik kalkanı rozeti
+      svg.appendChild(svgEl("path", { d: "M142 26L154 31V42C154 50 148.5 55.5 142 58C135.5 55.5 130 50 130 42V31L142 26Z", fill: "#0F172A", stroke: "#38BDF8", "stroke-width": "2" }));
+      svg.appendChild(svgEl("path", { d: "M137.5 42L140.5 45L146.5 39", fill: "none", stroke: "#34D399", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    } else {
+      // Şeffaf arka planlı Uzak Yedekleme Bulut Kasası illüstrasyonu
+      svg.appendChild(svgEl("ellipse", { cx: "90", cy: "76", rx: "64", ry: "7", fill: "rgba(16, 185, 129, 0.14)" }));
+      // Bulut Silueti
+      svg.appendChild(
+        svgEl("path", {
+          d: "M48 64H132C143 64 150 56 150 46C150 37 143 30 134 29C131 17 120 9 106 9C94 9 84 15 79 25C76 23 72 22 68 22C56 22 46 31 45 43C38 45 34 50 34 56C34 61 40 64 48 64Z",
+          fill: "#1E293B",
+          stroke: "#14B8A6",
+          "stroke-width": "2.2",
+          "stroke-linejoin": "round"
+        })
+      );
+      // İç Yedekleme Kasa Kilidi
+      svg.appendChild(svgEl("path", { d: "M82 38V32C82 27.6 85.6 24 90 24C94.4 24 98 27.6 98 32V38", fill: "none", stroke: "#94A3B8", "stroke-width": "3.2", "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("rect", { x: "75", y: "37", width: "30", height: "22", rx: "5", fill: "#0F172A", stroke: "#34D399", "stroke-width": "2" }));
+      svg.appendChild(svgEl("circle", { cx: "90", cy: "46", r: "3", fill: "#34D399" }));
+      svg.appendChild(svgEl("rect", { x: "88.5", y: "48", width: "3", height: "6", rx: "1", fill: "#34D399" }));
+      // Yan veri düğümleri
+      svg.appendChild(svgEl("circle", { cx: "56", cy: "48", r: "4", fill: "#22D3EE" }));
+      svg.appendChild(svgEl("circle", { cx: "124", cy: "48", r: "4", fill: "#22D3EE" }));
+      svg.appendChild(svgEl("line", { x1: "60", y1: "48", x2: "74", y2: "48", stroke: "#14B8A6", "stroke-width": "2", "stroke-dasharray": "3 2" }));
+      svg.appendChild(svgEl("line", { x1: "106", y1: "48", x2: "120", y2: "48", stroke: "#14B8A6", "stroke-width": "2", "stroke-dasharray": "3 2" }));
+    }
+    return svg;
+  }
+
+  function buildServerItemSvg(itemId, small = false) {
+    const size = small ? 22 : 28;
+    const svg = svgEl("svg", {
+      viewBox: "0 0 36 36",
+      width: String(size),
+      height: String(size),
+      class: small ? "srv-item-thumb-sm" : "srv-item-thumb",
+      "aria-hidden": "true"
+    });
+
+    if (itemId === "main-server") {
+      svg.appendChild(svgEl("rect", { x: "6", y: "5", width: "24", height: "26", rx: "5", fill: "#1E293B", stroke: "#38BDF8", "stroke-width": "2" }));
+      svg.appendChild(svgEl("line", { x1: "10", y1: "13", x2: "26", y2: "13", stroke: "#334155", "stroke-width": "2" }));
+      svg.appendChild(svgEl("line", { x1: "10", y1: "21", x2: "26", y2: "21", stroke: "#334155", "stroke-width": "2" }));
+      svg.appendChild(svgEl("circle", { cx: "12", cy: "9.5", r: "1.8", fill: "#10B981" }));
+      svg.appendChild(svgEl("circle", { cx: "12", cy: "17", r: "1.8", fill: "#38BDF8" }));
+      svg.appendChild(svgEl("circle", { cx: "12", cy: "25", r: "1.8", fill: "#10B981" }));
+    } else if (itemId === "backup") {
+      svg.appendChild(svgEl("ellipse", { cx: "18", cy: "11", rx: "11", ry: "4.5", fill: "#0F766E", stroke: "#2DD4BF", "stroke-width": "2" }));
+      svg.appendChild(svgEl("path", { d: "M7 11V25C7 27.5 11.9 29.5 18 29.5C24.1 29.5 29 27.5 29 25V11", fill: "#134E4A", stroke: "#2DD4BF", "stroke-width": "2" }));
+      svg.appendChild(svgEl("path", { d: "M7 18C7 20.5 11.9 22.5 18 22.5C24.1 22.5 29 20.5 29 18", fill: "none", stroke: "#2DD4BF", "stroke-width": "1.8" }));
+    } else if (itemId === "fire-suppression") {
+      svg.appendChild(svgEl("rect", { x: "11", y: "12", width: "14", height: "19", rx: "5", fill: "#E11D48", stroke: "#FDA4AF", "stroke-width": "1.8" }));
+      svg.appendChild(svgEl("path", { d: "M15 12V8H21V12", fill: "none", stroke: "#CBD5E1", "stroke-width": "2" }));
+      svg.appendChild(svgEl("path", { d: "M18 8H25L27 11", fill: "none", stroke: "#F8FAFC", "stroke-width": "2", "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("rect", { x: "14", y: "18", width: "8", height: "6", rx: "1.5", fill: "#FEF2F2" }));
+    } else if (itemId === "biometric-lock") {
+      svg.appendChild(svgEl("rect", { x: "7", y: "5", width: "22", height: "26", rx: "6", fill: "#1E293B", stroke: "#F59E0B", "stroke-width": "2" }));
+      svg.appendChild(svgEl("path", { d: "M13 18C13 14.8 15.2 12.5 18 12.5C20.8 12.5 23 14.8 23 18V22", fill: "none", stroke: "#FCD34D", "stroke-width": "2", "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("path", { d: "M16 18C16 16.6 16.9 15.5 18 15.5C19.1 15.5 20 16.6 20 18V23", fill: "none", stroke: "#FCD34D", "stroke-width": "2", "stroke-linecap": "round" }));
+    } else if (itemId === "personal-usb") {
+      svg.appendChild(svgEl("rect", { x: "13", y: "5", width: "10", height: "8", rx: "1.5", fill: "#CBD5E1", stroke: "#64748B", "stroke-width": "1.6" }));
+      svg.appendChild(svgEl("rect", { x: "10", y: "13", width: "16", height: "18", rx: "4", fill: "#6366F1", stroke: "#A5B4FC", "stroke-width": "1.8" }));
+      svg.appendChild(svgEl("circle", { cx: "18", cy: "22", r: "3", fill: "#E0E7FF" }));
+    } else if (itemId === "open-wifi") {
+      svg.appendChild(svgEl("rect", { x: "6", y: "20", width: "24", height: "10", rx: "3", fill: "#334155", stroke: "#94A3B8", "stroke-width": "1.8" }));
+      svg.appendChild(svgEl("path", { d: "M12 16C15.3 13 20.7 13 24 16", fill: "none", stroke: "#F59E0B", "stroke-width": "2.2", "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("path", { d: "M9 12C14 8 22 8 27 12", fill: "none", stroke: "#F59E0B", "stroke-width": "2", "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("circle", { cx: "12", cy: "25", r: "1.8", fill: "#F59E0B" }));
+    } else if (itemId === "desk-printer") {
+      svg.appendChild(svgEl("rect", { x: "11", y: "6", width: "14", height: "8", rx: "1.5", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.6" }));
+      svg.appendChild(svgEl("rect", { x: "6", y: "13", width: "24", height: "13", rx: "3", fill: "#475569", stroke: "#CBD5E1", "stroke-width": "1.8" }));
+      svg.appendChild(svgEl("rect", { x: "11", y: "22", width: "14", height: "8", rx: "1.5", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "1.5" }));
+    } else {
+      // Açık Misafir Ağı
+      svg.appendChild(svgEl("circle", { cx: "18", cy: "18", r: "12", fill: "#1E293B", stroke: "#FB7185", "stroke-width": "2" }));
+      svg.appendChild(svgEl("ellipse", { cx: "18", cy: "18", rx: "5.5", ry: "12", fill: "none", stroke: "#FDA4AF", "stroke-width": "1.6" }));
+      svg.appendChild(svgEl("line", { x1: "6", y1: "18", x2: "30", y2: "18", stroke: "#FDA4AF", "stroke-width": "1.6" }));
+    }
+    return svg;
+  }
 
   function mountServerArchitectureGame(container, meta, ctx) {
     clearNode(container);
-    const placements = {
-      "main-server": null,
-      backup: null,
-      "fire-suppression": null,
-      "biometric-lock": null
-    };
+    const orderedItems = seededShuffle(SERVER_ITEMS, `${ctx.seed || "srv"}:items`);
+    const placements = {};
+    SERVER_ITEMS.forEach((it) => {
+      placements[it.id] = null;
+    });
+    const flaggedDistractors = new Set();
+
     let selectedItemId = null;
+    let cableConnected = false;
+    let cableStartPort = null; // "main" | "offsite" | null (tap-to-tap mode)
+    let isDraggingCable = false;
+    let dragFromPort = null;
+    let dragCurrX = 0;
+    let dragCurrY = 24;
     let failedTests = 0;
     let locked = ctx.locked;
 
@@ -1783,13 +1905,13 @@
 
     const zonesGrid = el("div", "server-zones-grid");
 
-    function createZoneCard(zoneKey, imgSrc, title, subtitle) {
+    function createZoneCard(zoneKey, title, subtitle) {
       const card = el("div", `server-zone-card zone-${zoneKey}`);
       card.setAttribute("role", "button");
       card.tabIndex = 0;
 
       const visual = el("div", "zone-visual-wrap");
-      visual.appendChild(imgEl(imgSrc, title, "zone-illustration", 160, 100));
+      visual.appendChild(buildZoneIllustrationSvg(zoneKey));
 
       const head = el("div", "zone-titles");
       head.appendChild(el("strong", "", title));
@@ -1803,6 +1925,7 @@
       const handleZoneTap = () => {
         if (locked || !selectedItemId) return;
         placements[selectedItemId] = zoneKey;
+        flaggedDistractors.delete(selectedItemId);
         selectedItemId = null;
         window.SoundEngine.playRotate();
         renderAll();
@@ -1819,12 +1942,238 @@
       return { card, slotsBox };
     }
 
-    const mainZone = createZoneCard("main", "assets/server-room.png", "Ana Sunucu Odası", "Şirket içi");
-    const offsiteZone = createZoneCard("offsite", "assets/cloud-vault.png", "Uzak Yedekleme", "Off-site");
+    const mainZone = createZoneCard("main", "Ana Sunucu Odası", "Şirket içi");
+    const offsiteZone = createZoneCard("offsite", "Uzak Yedekleme", "Off-site");
 
     zonesGrid.appendChild(mainZone.card);
     zonesGrid.appendChild(offsiteZone.card);
     root.appendChild(zonesGrid);
+
+    // ---- ETKİLEŞİMLİ ŞİFRELİ FİBER KABLO BAĞLANTI KÖPRÜSÜ (SÜRÜKLE VEYA DOKUN) ----
+    const cablePanel = el("div", "fiber-bridge-panel");
+    const cableHead = el("div", "fiber-bridge-head");
+    const cableTitleWrap = el("span", "fiber-bridge-title");
+    cableTitleWrap.appendChild(icon("lock", 13));
+    const cableTitleText = el("span", "", "Şifreli Fiber Replikasyon Hattı");
+    cableTitleWrap.appendChild(cableTitleText);
+    const cableStatusPill = el("span", "fiber-status-pill", "Bağlı Değil");
+    cableHead.appendChild(cableTitleWrap);
+    cableHead.appendChild(cableStatusPill);
+
+    const cableRow = el("div", "fiber-bridge-row");
+    const portMainBtn = el("button", "fiber-port-btn port-main");
+    portMainBtn.type = "button";
+    portMainBtn.setAttribute("aria-label", "Ana Sunucu Odası fiber portu");
+    portMainBtn.appendChild(el("span", "fiber-port-jack"));
+    portMainBtn.appendChild(el("span", "fiber-port-label", "Ana Port"));
+
+    const cableSvgWrap = el("div", "fiber-svg-wrap");
+    const cableSvg = svgEl("svg", {
+      viewBox: "0 0 240 48",
+      class: "fiber-cable-svg",
+      preserveAspectRatio: "none",
+      "aria-hidden": "true"
+    });
+    const guideLine = svgEl("path", {
+      d: "M 4 24 C 76 24, 164 24, 236 24",
+      fill: "none",
+      class: "fiber-guide-path"
+    });
+    const liveDragPath = svgEl("path", {
+      d: "",
+      fill: "none",
+      class: "fiber-drag-path hidden"
+    });
+    const activeGlowBase = svgEl("path", {
+      d: "M 4 24 C 66 8, 174 40, 236 24",
+      fill: "none",
+      class: "fiber-connected-base hidden"
+    });
+    const activePulseFlow = svgEl("path", {
+      d: "M 4 24 C 66 8, 174 40, 236 24",
+      fill: "none",
+      class: "fiber-connected-pulse hidden"
+    });
+    cableSvg.appendChild(guideLine);
+    cableSvg.appendChild(liveDragPath);
+    cableSvg.appendChild(activeGlowBase);
+    cableSvg.appendChild(activePulseFlow);
+    cableSvgWrap.appendChild(cableSvg);
+    const cableHintBadge = el("span", "fiber-center-tag", "Sürükle / Dokun");
+    cableSvgWrap.appendChild(cableHintBadge);
+
+    const portOffsiteBtn = el("button", "fiber-port-btn port-offsite");
+    portOffsiteBtn.type = "button";
+    portOffsiteBtn.setAttribute("aria-label", "Uzak Yedekleme fiber portu");
+    portOffsiteBtn.appendChild(el("span", "fiber-port-label", "Uzak Port"));
+    portOffsiteBtn.appendChild(el("span", "fiber-port-jack"));
+
+    cableRow.appendChild(portMainBtn);
+    cableRow.appendChild(cableSvgWrap);
+    cableRow.appendChild(portOffsiteBtn);
+    cablePanel.appendChild(cableHead);
+    cablePanel.appendChild(cableRow);
+    root.appendChild(cablePanel);
+
+    function connectFiberCable() {
+      if (locked || cableConnected) return;
+      cableConnected = true;
+      cableStartPort = null;
+      isDraggingCable = false;
+      dragFromPort = null;
+      window.SoundEngine.playShieldGain();
+      renderAll();
+    }
+
+    function updateCableVisuals() {
+      cablePanel.classList.toggle("is-connected", cableConnected);
+      cablePanel.classList.toggle("is-arming", Boolean(cableStartPort || isDraggingCable));
+
+      portMainBtn.disabled = locked;
+      portOffsiteBtn.disabled = locked;
+      portMainBtn.classList.toggle("is-connected", cableConnected);
+      portOffsiteBtn.classList.toggle("is-connected", cableConnected);
+      portMainBtn.classList.toggle("is-armed", cableStartPort === "main" || dragFromPort === "main");
+      portOffsiteBtn.classList.toggle("is-armed", cableStartPort === "offsite" || dragFromPort === "offsite");
+      portMainBtn.classList.toggle("is-target", !cableConnected && (cableStartPort === "offsite" || dragFromPort === "offsite"));
+      portOffsiteBtn.classList.toggle("is-target", !cableConnected && (cableStartPort === "main" || dragFromPort === "main"));
+
+      if (cableConnected) {
+        cableStatusPill.textContent = "AES-256 Bağlı";
+        cableStatusPill.className = "fiber-status-pill status-ok";
+        cableHintBadge.textContent = "Şifreli Hat Aktif";
+        cableHintBadge.className = "fiber-center-tag tag-ok";
+        liveDragPath.classList.add("hidden");
+        activeGlowBase.classList.remove("hidden");
+        activePulseFlow.classList.remove("hidden");
+      } else if (isDraggingCable && dragFromPort) {
+        cableStatusPill.textContent = "Bağlanıyor...";
+        cableStatusPill.className = "fiber-status-pill status-arm";
+        cableHintBadge.textContent = "Karşı porta bırak";
+        cableHintBadge.className = "fiber-center-tag tag-arm";
+        const startX = dragFromPort === "main" ? 4 : 236;
+        const endX = Math.max(4, Math.min(236, dragCurrX));
+        const endY = Math.max(6, Math.min(42, dragCurrY));
+        const midX = (startX + endX) / 2;
+        liveDragPath.setAttribute("d", `M ${startX} 24 Q ${midX} ${Math.max(4, endY - 10)}, ${endX} ${endY}`);
+        liveDragPath.classList.remove("hidden");
+        activeGlowBase.classList.add("hidden");
+        activePulseFlow.classList.add("hidden");
+      } else if (cableStartPort) {
+        cableStatusPill.textContent = "Karşı Portu Seç";
+        cableStatusPill.className = "fiber-status-pill status-arm";
+        cableHintBadge.textContent = cableStartPort === "main" ? "Uzak Port'a dokun" : "Ana Port'a dokun";
+        cableHintBadge.className = "fiber-center-tag tag-arm";
+        liveDragPath.classList.add("hidden");
+        activeGlowBase.classList.add("hidden");
+        activePulseFlow.classList.add("hidden");
+      } else {
+        cableStatusPill.textContent = "Bağlı Değil";
+        cableStatusPill.className = "fiber-status-pill";
+        cableHintBadge.textContent = "Porttan porta sürükle veya dokun";
+        cableHintBadge.className = "fiber-center-tag";
+        liveDragPath.classList.add("hidden");
+        activeGlowBase.classList.add("hidden");
+        activePulseFlow.classList.add("hidden");
+      }
+    }
+
+    function bindPortInteraction(btn, portKey) {
+      let downX = 0;
+      let downY = 0;
+      let moved = false;
+
+      btn.addEventListener("pointerdown", (e) => {
+        if (locked || cableConnected) return;
+        downX = e.clientX;
+        downY = e.clientY;
+        moved = false;
+        isDraggingCable = true;
+        dragFromPort = portKey;
+        dragCurrX = portKey === "main" ? 16 : 224;
+        dragCurrY = 24;
+        if (typeof btn.setPointerCapture === "function") {
+          try {
+            btn.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+        updateCableVisuals();
+      });
+
+      btn.addEventListener("pointermove", (e) => {
+        if (!isDraggingCable || dragFromPort !== portKey) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
+        const rect = cableSvgWrap.getBoundingClientRect();
+        if (rect.width > 0) {
+          dragCurrX = ((e.clientX - rect.left) / rect.width) * 240;
+          dragCurrY = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 48;
+        }
+        updateCableVisuals();
+      });
+
+      function finishDrag(e) {
+        if (!isDraggingCable || dragFromPort !== portKey) return;
+        const targetBtn = portKey === "main" ? portOffsiteBtn : portMainBtn;
+        const tRect = targetBtn.getBoundingClientRect();
+        const svgRect = cableSvgWrap.getBoundingClientRect();
+        const overTarget =
+          e.clientX >= tRect.left - 18 &&
+          e.clientX <= tRect.right + 18 &&
+          e.clientY >= tRect.top - 22 &&
+          e.clientY <= tRect.bottom + 22;
+        const reachedFarSide =
+          svgRect.width > 0 &&
+          (portKey === "main"
+            ? e.clientX >= svgRect.left + svgRect.width * 0.78
+            : e.clientX <= svgRect.left + svgRect.width * 0.22);
+
+        isDraggingCable = false;
+        dragFromPort = null;
+
+        if (moved && (overTarget || reachedFarSide)) {
+          connectFiberCable();
+          return;
+        }
+
+        if (!moved) {
+          // Dokunarak porttan porta bağlama (mobil dostu)
+          if (cableStartPort && cableStartPort !== portKey) {
+            connectFiberCable();
+            return;
+          }
+          cableStartPort = cableStartPort === portKey ? null : portKey;
+          window.SoundEngine.playClick();
+        }
+        updateCableVisuals();
+      }
+
+      btn.addEventListener("pointerup", finishDrag);
+      btn.addEventListener("pointercancel", () => {
+        isDraggingCable = false;
+        dragFromPort = null;
+        updateCableVisuals();
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (locked || cableConnected) return;
+          if (cableStartPort && cableStartPort !== portKey) {
+            connectFiberCable();
+          } else {
+            cableStartPort = cableStartPort === portKey ? null : portKey;
+            window.SoundEngine.playClick();
+            updateCableVisuals();
+          }
+        }
+      });
+    }
+
+    bindPortInteraction(portMainBtn, "main");
+    bindPortInteraction(portOffsiteBtn, "offsite");
+
+    const trayHead = el("div", "server-tray-head");
+    trayHead.appendChild(el("span", "server-tray-title", "Ekipman Havuzu (Yalnızca güvenli 4 bileşeni seç)"));
+    root.appendChild(trayHead);
 
     const tray = el("div", "server-items-tray");
     root.appendChild(tray);
@@ -1832,6 +2181,7 @@
     tray.addEventListener("click", () => {
       if (locked || !selectedItemId || !placements[selectedItemId]) return;
       placements[selectedItemId] = null;
+      flaggedDistractors.delete(selectedItemId);
       selectedItemId = null;
       window.SoundEngine.playClick();
       renderAll();
@@ -1851,7 +2201,7 @@
 
       let placedCount = 0;
 
-      SERVER_ITEMS.forEach((item) => {
+      orderedItems.forEach((item) => {
         const loc = placements[item.id];
         if (loc) placedCount++;
 
@@ -1860,13 +2210,25 @@
         chip.type = "button";
         chip.disabled = locked;
         if (selectedItemId === item.id) chip.classList.add("selected");
+        if (isPlaced && flaggedDistractors.has(item.id)) chip.classList.add("chip-distractor-error");
 
-        chip.appendChild(imgEl(item.imgSrc, item.label, isPlaced ? "srv-item-thumb-sm" : "srv-item-thumb", 28, 28));
+        chip.appendChild(buildServerItemSvg(item.id, isPlaced));
         chip.appendChild(el("span", "srv-item-label", item.label));
+
         if (isPlaced) {
-          const mv = el("span", "srv-move-badge");
-          mv.appendChild(icon("arrow-left-right", 13));
-          chip.appendChild(mv);
+          const rmBtn = el("span", "srv-remove-badge");
+          rmBtn.title = "Havuzuna geri al";
+          rmBtn.appendChild(icon("x", 12));
+          rmBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (locked) return;
+            placements[item.id] = null;
+            flaggedDistractors.delete(item.id);
+            if (selectedItemId === item.id) selectedItemId = null;
+            window.SoundEngine.playClick();
+            renderAll();
+          });
+          chip.appendChild(rmBtn);
         }
 
         chip.addEventListener("click", (e) => {
@@ -1906,13 +2268,7 @@
       if (tray.childNodes.length === 0) {
         tray.classList.add("tray-empty");
         tray.appendChild(
-          el(
-            "span",
-            "tray-done-msg",
-            hasSelection
-              ? "Geri almak için buraya veya taşımak için diğer odaya dokun."
-              : "Tüm ekipmanlar yerleşti — değiştirmek için birine dokunabilirsin."
-          )
+          el("span", "tray-done-msg", "Gereksiz cihazları odalardan çıkarmak için × simgesine dokun.")
         );
       } else {
         tray.classList.remove("tray-empty");
@@ -1920,20 +2276,29 @@
 
       mainZone.card.classList.toggle("awaiting-drop", hasSelection);
       offsiteZone.card.classList.toggle("awaiting-drop", hasSelection);
-      testBtn.disabled = locked || placedCount < SERVER_ITEMS.length;
+      updateCableVisuals();
+      testBtn.disabled = locked || !cableConnected || placedCount < 1;
     }
 
     testBtn.addEventListener("click", () => {
-      if (locked) return;
-      const isBackupWithMain = placements.backup === placements["main-server"];
+      if (locked || !cableConnected) return;
+
+      const placedDistractors = SERVER_ITEMS.filter((it) => it.isDistractor && placements[it.id] !== null);
+      const isBackupWithMain =
+        placements.backup !== null &&
+        placements["main-server"] !== null &&
+        placements.backup === placements["main-server"];
       const isOptimal =
+        placedDistractors.length === 0 &&
         placements["main-server"] === "main" &&
         placements["fire-suppression"] === "main" &&
         placements["biometric-lock"] === "main" &&
-        placements.backup === "offsite";
+        placements.backup === "offsite" &&
+        cableConnected;
 
       mainZone.card.classList.remove("fire-alert", "zone-safe");
       offsiteZone.card.classList.remove("fire-alert", "zone-safe");
+      flaggedDistractors.clear();
       void mainZone.card.offsetWidth;
 
       if (isOptimal) {
@@ -1942,7 +2307,7 @@
         mainZone.card.classList.add("zone-safe");
         offsiteZone.card.classList.add("zone-safe");
         alertBanner.className = "mg-toast toast-good";
-        alertBanner.textContent = "Yangın tatbikatı başarılı! Uzak yedekleme %100 korundu.";
+        alertBanner.textContent = "Yangın tatbikatı başarılı! Şifreli uzak yedekleme %100 korundu.";
         window.SoundEngine.playPuzzleSolve();
         renderAll();
 
@@ -1951,27 +2316,36 @@
           0,
           Math.min(meta.maxSpeedBonus, Math.round((remSec / meta.durationSec) * meta.maxSpeedBonus))
         );
-        const penalty = Math.min(100, failedTests * 25);
+        const penalty = Math.min(125, failedTests * 25);
         ctx.onComplete({
           success: true,
           basePoints: meta.basePoints,
           speedBonus,
           penalty,
-          correctHits: 4,
+          correctHits: 5,
           errorCount: failedTests,
-          summary: "Ana Sunucu fiziksel olarak korundu, Yedekleme uzak merkeze alındı."
+          summary: "4 doğru bileşen yerleştirildi, tuzaklar elendi ve şifreli fiber hat bağlandı."
         });
       } else {
         failedTests += 1;
-        mainZone.card.classList.add("fire-alert");
         window.SoundEngine.playAlarm();
         alertBanner.className = "mg-toast toast-bad";
-        if (isBackupWithMain) {
+
+        if (placedDistractors.length > 0) {
+          placedDistractors.forEach((d) => flaggedDistractors.add(d.id));
+          if (placedDistractors.some((d) => placements[d.id] === "main")) mainZone.card.classList.add("fire-alert");
+          if (placedDistractors.some((d) => placements[d.id] === "offsite")) offsiteZone.card.classList.add("fire-alert");
+          const names = placedDistractors.map((d) => d.label).join(", ");
+          alertBanner.textContent = `Riskli ekipman tespit edildi: ${names}! Odadan çıkar (-25 Puan).`;
+          renderAll();
+        } else if (isBackupWithMain) {
+          mainZone.card.classList.add("fire-alert");
           alertBanner.textContent =
             "Yangın alarmı! Yedekleme Ana Sunucu ile aynı odada (-25 Puan).";
         } else {
+          mainZone.card.classList.add("fire-alert");
           alertBanner.textContent =
-            "Koruma eksik! Yedekleme Uzak Merkezde, diğer 3 ekipman Ana Odada olmalı (-25 Puan).";
+            "Mimari eksik! Yedekleme Uzak Merkezde, diğer 3 doğru ekipman Ana Odada olmalı (-25 Puan).";
         }
       }
     });
@@ -2427,6 +2801,7 @@
     OFFICE_SCENE_H,
     OFFICE_HAZARDS,
     OFFICE_DECOYS,
+    SERVER_ITEMS,
     SCAM_POPUPS,
     SCAM_SCHEDULE_SEC
   };
