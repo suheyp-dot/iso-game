@@ -342,16 +342,18 @@
     const boardFrame = el("div", "pipe-board-frame");
     const arena = el("div", "pipe-arena");
 
-    // Sol Giriş: 🏢 ŞİRKET (Satır 1'e doğrudan hizalı)
+    // Sol Giriş: 🏢 ŞİRKET (3 satırlı rayda 1. satıra piksel hassasiyetinde hizalı)
     const leftRail = el("div", "pipe-rail pipe-rail-left");
+    const startGroup = el("div", "pipe-rail-group pipe-rail-start");
     const startBadge = el("div", "pipe-endpoint pipe-start");
     startBadge.appendChild(el("span", "pipe-ep-icon", "🏢"));
     startBadge.appendChild(el("span", "pipe-ep-label", "ŞİRKET"));
     const startBridge = el("div", "pipe-bridge pipe-bridge-in");
     startBridge.appendChild(el("span", "pipe-bridge-line"));
     startBridge.appendChild(el("span", "pipe-bridge-arrow", "▸"));
-    leftRail.appendChild(startBadge);
-    leftRail.appendChild(startBridge);
+    startGroup.appendChild(startBadge);
+    startGroup.appendChild(startBridge);
+    leftRail.appendChild(startGroup);
 
     // 3×3 Chunky Boru Izgarası
     const grid = el("div", "pipe-grid");
@@ -371,16 +373,18 @@
       return btn;
     });
 
-    // Sağ Çıkış: 🏦 BANKA (Satır 3'e doğrudan hizalı)
+    // Sağ Çıkış: 🏦 BANKA (3 satırlı rayda 3. satıra piksel hassasiyetinde hizalı)
     const rightRail = el("div", "pipe-rail pipe-rail-right");
+    const endGroup = el("div", "pipe-rail-group pipe-rail-end");
     const endBridge = el("div", "pipe-bridge pipe-bridge-out");
     endBridge.appendChild(el("span", "pipe-bridge-line"));
     endBridge.appendChild(el("span", "pipe-bridge-arrow", "▸"));
     const endBadge = el("div", "pipe-endpoint pipe-end");
     endBadge.appendChild(el("span", "pipe-ep-icon", "🏦"));
     endBadge.appendChild(el("span", "pipe-ep-label", "BANKA"));
-    rightRail.appendChild(endBridge);
-    rightRail.appendChild(endBadge);
+    endGroup.appendChild(endBridge);
+    endGroup.appendChild(endBadge);
+    rightRail.appendChild(endGroup);
 
     arena.appendChild(leftRail);
     arena.appendChild(grid);

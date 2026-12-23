@@ -3077,6 +3077,15 @@ a:focus-visible,
   color: #FFE4E6;
 }
 
+.mg-test-btn {
+  min-height: 48px;
+  font-size: 0.96rem;
+}
+
+.mg-test-btn:not(:disabled) {
+  box-shadow: 0 10px 26px rgba(6, 182, 212, 0.34);
+}
+
 /* ============================================================================
    MİNİ OYUN 1: AĞ ŞİFRELEME YAPBOZU (3×3 CHUNKY PIPE PUZZLE)
    ============================================================================ */
@@ -3100,21 +3109,33 @@ a:focus-visible,
 }
 
 .pipe-rail {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pipe-rail-left {
+  justify-items: end;
+}
+
+.pipe-rail-right {
+  justify-items: start;
+}
+
+.pipe-rail-group {
   display: flex;
   align-items: center;
 }
 
 /* Sol ray: Satır 1 (Üst) hizası — 🏢 ŞİRKET */
-.pipe-rail-left {
-  align-self: start;
-  height: calc((100% - 16px) / 3);
+.pipe-rail-start {
+  grid-row: 1;
   justify-content: flex-end;
 }
 
 /* Sağ ray: Satır 3 (Alt) hizası — 🏦 BANKA */
-.pipe-rail-right {
-  align-self: end;
-  height: calc((100% - 16px) / 3);
+.pipe-rail-end {
+  grid-row: 3;
   justify-content: flex-start;
 }
 
@@ -3131,6 +3152,14 @@ a:focus-visible,
   border: 1.5px solid rgba(6, 182, 212, 0.45);
   box-shadow: 0 0 16px rgba(6, 182, 212, 0.14);
   transition: all 0.25s ease;
+}
+
+.pipe-start {
+  border-color: rgba(6, 182, 212, 0.55);
+}
+
+.pipe-end {
+  border-color: rgba(20, 184, 166, 0.55);
 }
 
 .pipe-endpoint.active {
@@ -3158,6 +3187,14 @@ a:focus-visible,
   width: 16px;
   flex-shrink: 0;
   position: relative;
+}
+
+.pipe-bridge-in .pipe-bridge-line {
+  border-radius: 0 2px 2px 0;
+}
+
+.pipe-bridge-out .pipe-bridge-line {
+  border-radius: 2px 0 0 2px;
 }
 
 .pipe-bridge-line {
@@ -3836,7 +3873,7 @@ a:focus-visible,
 }
 
 .pipe-stage-fixed {
-  padding: 7px 14px;
+  padding: 6px 14px;
   border-radius: var(--radius-pill);
   align-self: center;
   text-align: center;
@@ -3846,6 +3883,17 @@ a:focus-visible,
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
+}
+
+.pipe-stage-fixed.stage-start {
+  border-color: rgba(6, 182, 212, 0.4);
+  color: var(--cyan-bright);
+}
+
+.stage-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .pipe-stage-fixed.stage-end.live-ok {
@@ -4231,6 +4279,10 @@ a:focus-visible,
   line-height: 1;
 }
 
+.phish-btn-label {
+  letter-spacing: -0.01em;
+}
+
 /* ============================================================================
    MOBİL İNCE AYARLAR (360px – 640px) — SIFIR TAŞMA & KOMPAKT FİT
    ============================================================================ */
@@ -4267,12 +4319,44 @@ a:focus-visible,
   }
 
   .hud-card {
-    padding: 10px 12px;
+    padding: 9px 12px;
     gap: 6px;
   }
 
+  .mode-minigame .score-label {
+    display: none;
+  }
+
+  .mode-minigame .scenario-card.is-minigame-card {
+    padding: 9px 12px 8px;
+    gap: 4px;
+  }
+
+  .mode-minigame .mg-pipe-wrap,
+  .mode-minigame .mg-office-wrap,
+  .mode-minigame .mg-server-wrap,
+  .mode-minigame .mg-pipeline-wrap,
+  .mode-minigame .mg-phish-wrap {
+    gap: 8px;
+  }
+
+  .mode-minigame .pipeline-flow-track {
+    padding: 9px 10px;
+    gap: 3px;
+  }
+
+  .mode-minigame .pipeline-slot {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .mode-minigame .pipeline-gate-card {
+    min-height: 44px;
+    padding: 7px 12px;
+  }
+
   .score-value {
-    font-size: 1.5rem;
+    font-size: 1.48rem;
   }
 
   .timer-widget {
@@ -4304,6 +4388,10 @@ a:focus-visible,
     grid-template-columns: 60px minmax(0, 1fr) 60px;
   }
 
+  .pipe-rail {
+    gap: 6px;
+  }
+
   .pipe-endpoint {
     min-width: 48px;
     padding: 5px 4px;
@@ -4323,11 +4411,6 @@ a:focus-visible,
 
   .pipe-grid {
     gap: 6px;
-  }
-
-  .pipe-rail-left,
-  .pipe-rail-right {
-    height: calc((100% - 12px) / 3);
   }
 
   /* Office checklist: mobilde 2 sütun yüksek okunabilirlik */
