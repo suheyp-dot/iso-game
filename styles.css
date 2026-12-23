@@ -2757,24 +2757,24 @@ a:focus-visible,
 .mg-test-btn { min-height: 48px; font-size: 0.96rem; }
 
 /* ============================================================================
-   MİNİ OYUN 1: 4×4 AĞ ŞİFRELEME YAPBOZU (ÜST ŞİRKET → ALT BANKA)
+   MİNİ OYUN 1: 5×5 AĞ ŞİFRELEME YAPBOZU (ÜST ŞİRKET → ALT BANKA)
    ============================================================================ */
 .pipe-board-frame {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 14px;
+  padding: 12px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-/* Üst ve Alt I/O Satırları: 4×4 ızgara ile birebir 4 sütun paylaşır */
+/* Üst ve Alt I/O Satırları: 5×5 ızgara ile birebir 5 sütun paylaşır */
 .pipe-io-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   align-items: center;
 }
 
@@ -2798,27 +2798,27 @@ a:focus-visible,
   grid-column: 1;
 }
 
-/* Doğrudan (3,3) altında */
+/* Doğrudan (4,4) altında */
 .pipe-anchor-end {
-  grid-column: 4;
+  grid-column: 5;
 }
 
 .pipe-moves-inline {
-  grid-column: 2 / 5;
+  grid-column: 2 / 6;
   justify-self: end;
   align-self: center;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-muted);
 }
 
 .pipe-status-inline {
-  grid-column: 1 / 4;
+  grid-column: 1 / 5;
   justify-self: start;
   align-self: center;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -2828,15 +2828,15 @@ a:focus-visible,
 
 .pipe-endpoint {
   width: 100%;
-  padding: 6px 6px;
-  border-radius: 11px;
+  padding: 5px 4px;
+  border-radius: 10px;
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-strong);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -2849,16 +2849,16 @@ a:focus-visible,
 }
 
 .pipe-ep-img {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #FFFFFF;
   padding: 2px;
   display: block;
 }
 
-.pipe-ep-label { font-family: var(--font-display); font-size: 0.72rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
+.pipe-ep-label { font-family: var(--font-display); font-size: 0.68rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
 
 .pipe-v-connector {
   display: grid;
@@ -2872,11 +2872,11 @@ a:focus-visible,
   color: var(--green);
 }
 
-/* 4×4 Chunky Tactile Izgara */
+/* 5×5 Chunky Tactile Izgara */
 .pipe-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 
 .pipe-tile-btn {
@@ -2921,7 +2921,7 @@ a:focus-visible,
 }
 
 /* ============================================================================
-   MİNİ OYUN 2: 1200×800 YAKINLAŞTIRILABİLİR OFİS DEDEKTİF SAHNESİ + 10 TUZAK
+   MİNİ OYUN 2: 1600×1100 YAKINLAŞTIRILABİLİR OFİS DEDEKTİF SAHNESİ + 14 TUZAK
    ============================================================================ */
 .office-viewport {
   position: relative;
@@ -2950,8 +2950,8 @@ a:focus-visible,
   position: absolute;
   top: 0;
   left: 0;
-  width: 1200px;
-  height: 800px;
+  width: 1600px;
+  height: 1100px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -3054,7 +3054,7 @@ a:focus-visible,
   padding: 0 12px;
 }
 
-.office-scene-svg { width: 1200px; height: 800px; display: block; user-select: none; }
+.office-scene-svg { width: 1600px; height: 1100px; display: block; user-select: none; }
 .office-hotspot { cursor: pointer; }
 .office-hotspot:hover { opacity: 0.92; }
 .office-hotspot.secured { cursor: default; }
@@ -3710,11 +3710,12 @@ a:focus-visible,
   .mg-header-title { font-size: 0.98rem; }
   .mg-header-goal { font-size: 0.8rem; }
 
-  .pipe-board-frame { padding: 10px; }
-  .pipe-io-grid, .pipe-grid { gap: 6px; }
-  .pipe-endpoint { padding: 4px 3px; gap: 2px; }
-  .pipe-ep-img { width: 28px; height: 28px; }
-  .pipe-ep-label { font-size: 0.68rem; }
+  .pipe-board-frame { padding: 8px; }
+  .pipe-io-grid, .pipe-grid { gap: 5px; }
+  .pipe-tile-btn { border-radius: 9px; }
+  .pipe-endpoint { padding: 4px 2px; gap: 2px; }
+  .pipe-ep-img { width: 24px; height: 24px; }
+  .pipe-ep-label { font-size: 0.62rem; }
 
   .office-viewport { height: clamp(270px, 46dvh, 360px); }
   .office-checklist { grid-template-columns: repeat(2, 1fr); }

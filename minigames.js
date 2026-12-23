@@ -85,11 +85,11 @@
       controlTitle: "Bilgi Transfer Politikaları ve Prosedürleri",
       department: "Ağ Güvenliği",
       icon: "network",
-      durationSec: 55,
+      durationSec: 30,
       basePoints: 220,
       maxSpeedBonus: 100,
       brief:
-        "Şirket girişinden (üst) Banka çıkışına (alt) engellerin etrafından şifreli bir veri tüneli kur.",
+        "Şirket girişinden (üst) Banka çıkışına (alt) 5×5 ağda engellerin etrafından şifreli tünel kur.",
       revealSummary:
         "Şirket → Banka şifreli tüneli kesintisiz bağlandı.",
       explanation:
@@ -179,9 +179,17 @@
   ];
 
   // ==========================================================================
-  //  1. AĞ ŞİFRELEME YAPBOZU (4×4 • TOP(0,0) → BOTTOM(3,3) • 2 ENGEL)
+  //  1. AĞ ŞİFRELEME YAPBOZU (5×5 • TOP(0,0) → BOTTOM(4,4) • 3–4 ENGEL • 30 sn)
   // ==========================================================================
-  const PIPE_GRID_SIZE = 4;
+  const PIPE_GRID_SIZE = 5;
+  const PIPE_LAST_SIG_KEY = "iso27001_last_pipe_sig_v5";
+  let lastPipeLayoutSig = "";
+  let pipeSessionNonce = 0;
+
+  try {
+    lastPipeLayoutSig = sessionStorage.getItem(PIPE_LAST_SIG_KEY) || "";
+  } catch (_) {}
+
   const PIPE_DIRS = [
     { port: 0, opp: 2, dr: -1, dc: 0 }, // TOP
     { port: 1, opp: 3, dr: 0, dc: 1 },  // RIGHT
@@ -195,15 +203,6 @@
     tee: [0, 1, 2],
     blocked: []
   };
-
-  const BLOCKED_PAIRS = [
-    [[0, 2], [2, 1]],
-    [[1, 1], [2, 2]],
-    [[1, 0], [2, 3]],
-    [[0, 1], [2, 2]],
-    [[1, 2], [3, 1]],
-    [[1, 1], [3, 2]]
-  ];
 
   function getRotatedPorts(type, rot) {
     if (type === "blocked") return [];
@@ -236,19 +235,43 @@
     return { type: "straight", solutionRot: 0 };
   }
 
+  function countPathTurns(path) {
+    let turns = 0;
+    let prevDir = 2; // entered (0,0) moving down from TOP
+    for (let i = 1; i < path.length; i++) {
+      const r1 = Math.floor(path[i - 1] / PIPE_GRID_SIZE);
+      const c1 = path[i - 1] % PIPE_GRID_SIZE;
+      const r2 = Math.floor(path[i] / PIPE_GRID_SIZE);
+      const c2 = path[i] % PIPE_GRID_SIZE;
+      const dir = directionBetween(r1, c1, r2, c2);
+      if (dir !== prevDir) turns += 1;
+      prevDir = dir;
+    }
+    if (prevDir !== 2) turns += 1; // exit BOTTOM at (4,4)
+    return turns;
+  }
+
   function findWindingPath(blockedSet, rand) {
     const startIdx = 0;
     const endIdx = PIPE_GRID_SIZE * PIPE_GRID_SIZE - 1;
+    const targetLen = 11 + Math.floor(rand() * 5); // 11..15 tiles: challenging yet fair in 30s
     const visited = new Set([startIdx]);
     const path = [startIdx];
     let bestPath = null;
+    let bestScore = -1;
     let steps = 0;
 
     function dfs(idx) {
-      if (bestPath && bestPath.length >= 10) return;
-      if (++steps > 800) return;
+      if (bestScore >= 100) return;
+      if (++steps > 1400) return;
+      if (path.length > 17) return;
+
       if (idx === endIdx) {
-        if (!bestPath || path.length > bestPath.length) {
+        const turns = countPathTurns(path);
+        const lenDiff = Math.abs(path.length - targetLen);
+        const score = (path.length >= 11 && path.length <= 16 && turns >= 5 ? 100 : 0) + turns * 6 - lenDiff * 5 + path.length;
+        if (score > bestScore) {
+          bestScore = score;
           bestPath = [...path];
         }
         return;
@@ -274,7 +297,7 @@
         dfs(nIdx);
         path.pop();
         visited.delete(nIdx);
-        if (bestPath && bestPath.length >= 10) return;
+        if (bestScore >= 100) return;
       }
     }
 
@@ -322,7 +345,7 @@
       }
     }
 
-    // Çözüm YALNIZCA (3,3) bağlı ve açık ALT (BOTTOM = 2) portu olduğunda
+    // Çözüm YALNIZCA (4,4) bağlı ve açık ALT (BOTTOM = 2) portu olduğunda
     const endCell = cells[endIdx];
     const endPorts =
       endCell && endCell.type !== "blocked" ? getRotatedPorts(endCell.type, endCell.rot) : [];
@@ -330,32 +353,81 @@
     return { energized, solved };
   }
 
-  function createPipeGridInitial(seedStr) {
-    const rand = makePrng(seedStr || `pipe_${Date.now()}_${Math.random()}`);
-    const pair = BLOCKED_PAIRS[Math.floor(rand() * BLOCKED_PAIRS.length)];
-    const blockedSet = new Set(pair.map(([r, c]) => r * PIPE_GRID_SIZE + c));
+  function sampleBlockedCells(rand, count) {
+    const total = PIPE_GRID_SIZE * PIPE_GRID_SIZE;
+    const endIdx = total - 1;
+    const candidates = [];
+    for (let i = 1; i < endIdx; i++) candidates.push(i);
 
-    let path = findWindingPath(blockedSet, rand);
-    if (!path || path.length < 7) {
-      blockedSet.clear();
-      blockedSet.add(1 * PIPE_GRID_SIZE + 1);
-      blockedSet.add(2 * PIPE_GRID_SIZE + 2);
-      path = [0, 4, 8, 12, 13, 14, 10, 11, 15];
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
     }
 
+    const chosen = new Set();
+    for (const idx of candidates) {
+      if (chosen.size >= count) break;
+      // (0,0)'ın iki komşusunu (1 ve 5) veya (4,4)'ün iki komşusunu (19 ve 23) aynı anda tıkama
+      if ((idx === 1 && chosen.has(PIPE_GRID_SIZE)) || (idx === PIPE_GRID_SIZE && chosen.has(1))) continue;
+      if ((idx === endIdx - 1 && chosen.has(endIdx - PIPE_GRID_SIZE)) || (idx === endIdx - PIPE_GRID_SIZE && chosen.has(endIdx - 1))) continue;
+      chosen.add(idx);
+    }
+    return chosen;
+  }
+
+  function createPipeGridInitial(seedStr) {
+    const total = PIPE_GRID_SIZE * PIPE_GRID_SIZE;
+    const endIdx = total - 1;
+    const baseSeed = seedStr || `pipe_${Date.now()}_${Math.random()}_${++pipeSessionNonce}`;
+    let chosenBlocked = null;
+    let chosenPath = null;
+    let chosenSig = "";
+    let finalRand = makePrng(baseSeed);
+
+    for (let attempt = 0; attempt < 28; attempt++) {
+      const rand = makePrng(`${baseSeed}:try:${attempt}`);
+      const blockedCount = rand() < 0.5 ? 3 : 4;
+      const blockedSet = sampleBlockedCells(rand, blockedCount);
+      const path = findWindingPath(blockedSet, rand);
+
+      if (!path || path.length < 11) continue;
+      const turns = countPathTurns(path);
+      if (turns < 4 && attempt < 18) continue;
+
+      const sig = `${[...blockedSet].sort((a, b) => a - b).join(",")}|${path.join("-")}`;
+      if (sig === lastPipeLayoutSig && attempt < 24) continue;
+
+      chosenBlocked = blockedSet;
+      chosenPath = path;
+      chosenSig = sig;
+      finalRand = rand;
+      break;
+    }
+
+    if (!chosenBlocked || !chosenPath) {
+      chosenBlocked = new Set([3, 7, 11, 18]);
+      chosenPath = [0, 5, 10, 15, 16, 17, 12, 13, 14, 19, 24];
+      chosenSig = `${[...chosenBlocked].sort((a, b) => a - b).join(",")}|${chosenPath.join("-")}`;
+    }
+
+    lastPipeLayoutSig = chosenSig;
+    try {
+      sessionStorage.setItem(PIPE_LAST_SIG_KEY, chosenSig);
+    } catch (_) {}
+
     const pathSpecByIdx = new Map();
-    for (let i = 0; i < path.length; i++) {
-      const idx = path[i];
+    for (let i = 0; i < chosenPath.length; i++) {
+      const idx = chosenPath[i];
       const r = Math.floor(idx / PIPE_GRID_SIZE);
       const c = idx % PIPE_GRID_SIZE;
       const inPort =
         i === 0
           ? 0
-          : directionBetween(r, c, Math.floor(path[i - 1] / PIPE_GRID_SIZE), path[i - 1] % PIPE_GRID_SIZE);
+          : directionBetween(r, c, Math.floor(chosenPath[i - 1] / PIPE_GRID_SIZE), chosenPath[i - 1] % PIPE_GRID_SIZE);
       const outPort =
-        i === path.length - 1
+        i === chosenPath.length - 1
           ? 2
-          : directionBetween(r, c, Math.floor(path[i + 1] / PIPE_GRID_SIZE), path[i + 1] % PIPE_GRID_SIZE);
+          : directionBetween(r, c, Math.floor(chosenPath[i + 1] / PIPE_GRID_SIZE), chosenPath[i + 1] % PIPE_GRID_SIZE);
 
       pathSpecByIdx.set(idx, pipeSpecForPorts(inPort, outPort));
     }
@@ -363,18 +435,18 @@
     const decoyTypes = ["corner", "straight", "corner", "tee"];
     const cells = [];
 
-    for (let idx = 0; idx < PIPE_GRID_SIZE * PIPE_GRID_SIZE; idx++) {
+    for (let idx = 0; idx < total; idx++) {
       const row = Math.floor(idx / PIPE_GRID_SIZE);
       const col = idx % PIPE_GRID_SIZE;
 
-      if (blockedSet.has(idx)) {
+      if (chosenBlocked.has(idx)) {
         cells.push({ row, col, type: "blocked", rot: 0, solutionRot: 0 });
       } else if (pathSpecByIdx.has(idx)) {
         const spec = pathSpecByIdx.get(idx);
         cells.push({ row, col, type: spec.type, rot: spec.solutionRot, solutionRot: spec.solutionRot });
       } else {
-        const dType = decoyTypes[Math.floor(rand() * decoyTypes.length)];
-        const dRot = Math.floor(rand() * 4);
+        const dType = decoyTypes[Math.floor(finalRand() * decoyTypes.length)];
+        const dRot = Math.floor(finalRand() * 4);
         cells.push({ row, col, type: dType, rot: dRot, solutionRot: dRot });
       }
     }
@@ -384,25 +456,24 @@
       throw new Error("Pipe puzzle solution verification failed");
     }
 
-    const endIdx = PIPE_GRID_SIZE * PIPE_GRID_SIZE - 1;
     cells.forEach((cell, idx) => {
       if (cell.type === "blocked") return;
 
       if (idx === 0) {
         const nonTopRots = [0, 1, 2, 3].filter((r) => !getRotatedPorts(cell.type, r).includes(0));
-        cell.rot = nonTopRots[Math.floor(rand() * nonTopRots.length)];
+        cell.rot = nonTopRots[Math.floor(finalRand() * nonTopRots.length)];
       } else if (idx === endIdx) {
         const nonBottomRots = [0, 1, 2, 3].filter((r) => !getRotatedPorts(cell.type, r).includes(2));
-        cell.rot = nonBottomRots[Math.floor(rand() * nonBottomRots.length)];
+        cell.rot = nonBottomRots[Math.floor(finalRand() * nonBottomRots.length)];
       } else if (pathSpecByIdx.has(idx)) {
         if (cell.type === "straight") {
-          cell.rot = rand() < 0.78 ? (cell.solutionRot + 1) % 4 : cell.solutionRot;
+          cell.rot = finalRand() < 0.84 ? (cell.solutionRot + 1) % 4 : cell.solutionRot;
         } else {
           const offsets = [1, 2, 3];
-          cell.rot = (cell.solutionRot + offsets[Math.floor(rand() * offsets.length)]) % 4;
+          cell.rot = (cell.solutionRot + offsets[Math.floor(finalRand() * offsets.length)]) % 4;
         }
       } else {
-        cell.rot = Math.floor(rand() * 4);
+        cell.rot = Math.floor(finalRand() * 4);
       }
     });
 
@@ -544,7 +615,8 @@
 
   function mountPipePuzzle(container, meta, ctx) {
     clearNode(container);
-    const cells = createPipeGridInitial(ctx.seed);
+    const liveSeed = `${ctx.seed || "pipe"}:${Date.now()}:${Math.random().toString(36).slice(2)}:${++pipeSessionNonce}`;
+    const cells = createPipeGridInitial(liveSeed);
     let moves = 0;
     let locked = ctx.locked;
 
@@ -653,7 +725,7 @@
           penalty: 0,
           correctHits: 1,
           errorCount: 0,
-          summary: `${moves} hamlede 4×4 şifreli ağ hattı kuruldu.`
+          summary: `${moves} hamlede 5×5 şifreli ağ hattı kuruldu.`
         });
       }
     }
@@ -672,33 +744,37 @@
   }
 
   // ==========================================================================
-  //  2. OFİS GÜVENLİK DENETİMİ (1200×800 PAN & ZOOM + 6 GİZLİ AÇIK + 10 GÜVENLİ TUZAK)
+  //  2. OFİS GÜVENLİK DENETİMİ (1600×1100 PAN & ZOOM + 6 KAMUFLE AÇIK + 14 TUZAK)
   // ==========================================================================
-  const OFFICE_SCENE_W = 1200;
-  const OFFICE_SCENE_H = 800;
+  const OFFICE_SCENE_W = 1600;
+  const OFFICE_SCENE_H = 1100;
 
-  // 6 Doğal Gizlenmiş ISO 27001 Güvenlik Açığı
+  // 6 Daha Küçük & Doğal Kamufle Edilmiş ISO 27001 Güvenlik Açığı
   const OFFICE_HAZARDS = [
-    { id: "sticky-note", code: "A.9.3.1", label: "Parola Post-it", x: 248, y: 174, w: 56, h: 46 },
-    { id: "intern-nda", code: "A.13.2.4", label: "İmzasız NDA", x: 562, y: 186, w: 120, h: 58 },
-    { id: "usb-drive", code: "A.13.2.1", label: "Şifresiz USB", x: 848, y: 246, w: 66, h: 28 },
-    { id: "unlocked-pc", code: "A.9.4.2", label: "Kilitsiz Ekran", x: 112, y: 486, w: 164, h: 106 },
-    { id: "salary-sheet", code: "A.9.4.1", label: "İK Maaş Dosyası", x: 618, y: 526, w: 150, h: 110 },
-    { id: "whatsapp-web", code: "A.13.2.3", label: "WhatsApp Web", x: 922, y: 510, w: 146, h: 106 }
+    { id: "sticky-note", code: "A.9.3.1", label: "Parola Post-it", x: 344, y: 204, w: 38, h: 30 },
+    { id: "intern-nda", code: "A.13.2.4", label: "İmzasız NDA", x: 718, y: 224, w: 88, h: 44 },
+    { id: "usb-drive", code: "A.13.2.1", label: "Şifresiz USB", x: 1164, y: 298, w: 52, h: 28 },
+    { id: "unlocked-pc", code: "A.9.4.2", label: "Kilitsiz Ekran", x: 174, y: 742, w: 116, h: 74 },
+    { id: "salary-sheet", code: "A.9.4.1", label: "İK Maaş Dosyası", x: 1044, y: 782, w: 106, h: 74 },
+    { id: "whatsapp-web", code: "A.13.2.3", label: "WhatsApp Web", x: 1362, y: 758, w: 106, h: 74 }
   ];
 
-  // 10 Tıklanabilir GÜVENLİ Nesne (Rastgele Tıklamaya Karşı -25 Puan)
+  // 14 Tıklanabilir GÜVENLİ Nesne (Yakınlaştırıp İnceleme Gerektiren Tuzaklar)
   const OFFICE_DECOYS = [
-    { id: "decoy-lamp", label: "Masa Lambası", x: 52, y: 130, w: 74, h: 126 },
-    { id: "decoy-mug", label: "Kahve Kupası", x: 342, y: 238, w: 54, h: 50 },
-    { id: "decoy-clock", label: "Duvar Saati", x: 420, y: 54, w: 74, h: 74 },
-    { id: "decoy-cert", label: "ISO Sertifikası", x: 530, y: 36, w: 120, h: 70 },
-    { id: "decoy-shelf", label: "Klasör Rafı", x: 696, y: 118, w: 94, h: 126 },
-    { id: "decoy-shredder", label: "Evrak İmha", x: 1054, y: 184, w: 88, h: 110 },
-    { id: "decoy-plant", label: "Saksı Bitkisi", x: 44, y: 634, w: 80, h: 112 },
-    { id: "decoy-bottle", label: "Su Matarası", x: 318, y: 548, w: 46, h: 88 },
-    { id: "decoy-stapler", label: "Zımba", x: 374, y: 612, w: 64, h: 40 },
-    { id: "decoy-tablet", label: "Şifreli Tablet", x: 794, y: 548, w: 100, h: 82 }
+    { id: "decoy-lamp", label: "Masa Lambası", x: 54, y: 162, w: 68, h: 116 },
+    { id: "decoy-locked-mon1", label: "Kilitli Monitör", x: 146, y: 156, w: 124, h: 82 },
+    { id: "decoy-mug", label: "Kahve Kupası", x: 422, y: 274, w: 48, h: 46 },
+    { id: "decoy-clock", label: "Duvar Saati", x: 538, y: 44, w: 68, h: 68 },
+    { id: "decoy-cert", label: "ISO Sertifikası", x: 642, y: 38, w: 118, h: 68 },
+    { id: "decoy-coffee-machine", label: "Kahve Makinesi", x: 846, y: 184, w: 86, h: 106 },
+    { id: "decoy-binders", label: "Kilitli Klasör Rafı", x: 966, y: 150, w: 94, h: 124 },
+    { id: "decoy-shredder", label: "Evrak İmha", x: 1438, y: 214, w: 86, h: 112 },
+    { id: "decoy-locked-mon2", label: "Kilitli İş İstasyonu", x: 174, y: 472, w: 124, h: 80 },
+    { id: "decoy-bottle", label: "Su Matarası", x: 348, y: 774, w: 46, h: 82 },
+    { id: "decoy-stapler", label: "Zımba", x: 422, y: 820, w: 60, h: 38 },
+    { id: "decoy-plant", label: "Saksı Bitkisi", x: 56, y: 924, w: 84, h: 118 },
+    { id: "decoy-visitor-kiosk", label: "Güvenli Ziyaretçi Tableti", x: 618, y: 794, w: 104, h: 78 },
+    { id: "decoy-conf-tablet", label: "Şifreli Toplantı Tableti", x: 1206, y: 796, w: 104, h: 78 }
   ];
 
   const SCAM_POPUPS = [
@@ -822,87 +898,114 @@
       scheduledTimers.push(t);
     }
 
-    // ---- 1200×800 GENİŞ MİMARİ OFİS SVG SAHNESİ (ZERO EMOJI) ----
+    // ---- 1600×1100 GENİŞ ÇOK MASALI MİMARİ OFİS SVG SAHNESİ (ZERO EMOJI) ----
     const svg = svgEl("svg", {
       viewBox: `0 0 ${OFFICE_SCENE_W} ${OFFICE_SCENE_H}`,
       width: String(OFFICE_SCENE_W),
       height: String(OFFICE_SCENE_H),
       class: "office-scene-svg",
       role: "img",
-      "aria-label": "6 gizli güvenlik açığı ve 10 güvenli nesne içeren geniş ofis odası"
+      "aria-label": "6 kamufle güvenlik açığı ve 14 güvenli nesne içeren 1600x1100 ofis odası"
     });
 
-    // Oda Zemini & Duvar Bölmeleri (Modern Mimari Açık Ofis)
-    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "1200", height: "800", fill: "#E6E9EF" }));
-    // İnce zemin karosu çizgileri
-    for (let gx = 100; gx < 1200; gx += 100) {
-      svg.appendChild(svgEl("line", { x1: String(gx), y1: "0", x2: String(gx), y2: "800", stroke: "#DCE1EA", "stroke-width": "1" }));
+    // Zemin & Mimari Karo Izgarası
+    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "1600", height: "1100", fill: "#E5E9F0" }));
+    for (let gx = 100; gx < 1600; gx += 100) {
+      svg.appendChild(svgEl("line", { x1: String(gx), y1: "0", x2: String(gx), y2: "1100", stroke: "#DBE0EA", "stroke-width": "1" }));
     }
-    for (let gy = 100; gy < 800; gy += 100) {
-      svg.appendChild(svgEl("line", { x1: "0", y1: String(gy), x2: "1200", y2: String(gy), stroke: "#DCE1EA", "stroke-width": "1" }));
+    for (let gy = 100; gy < 1100; gy += 100) {
+      svg.appendChild(svgEl("line", { x1: "0", y1: String(gy), x2: "1600", y2: String(gy), stroke: "#DBE0EA", "stroke-width": "1" }));
     }
-    // Üst arka duvar bandı
-    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "1200", height: "136", fill: "#F4F6FA" }));
-    svg.appendChild(svgEl("line", { x1: "0", y1: "136", x2: "1200", y2: "136", stroke: "#CBD5E1", "stroke-width": "3" }));
-    // Sol ofis penceresi
-    svg.appendChild(svgEl("rect", { x: "42", y: "20", width: "330", height: "94", rx: "6", fill: "#E0F2FE", stroke: "#94A3B8", "stroke-width": "3" }));
-    svg.appendChild(svgEl("line", { x1: "152", y1: "20", x2: "152", y2: "114", stroke: "#94A3B8", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("line", { x1: "262", y1: "20", x2: "262", y2: "114", stroke: "#94A3B8", "stroke-width": "2.5" }));
 
-    // BÖLGE 1 (SOL ÜST): GELİŞTİRİCİ MASASI
-    svg.appendChild(svgEl("rect", { x: "38", y: "148", width: "386", height: "194", rx: "12", fill: "#DFD2BE", stroke: "#C4B399", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("rect", { x: "134", y: "248", width: "184", height: "72", rx: "8", fill: "#334155" }));
-    // Klavye & Mouse (arka plan dekor)
-    svg.appendChild(svgEl("rect", { x: "162", y: "262", width: "116", height: "34", rx: "5", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" }));
-    svg.appendChild(svgEl("rect", { x: "290", y: "266", width: "18", height: "26", rx: "8", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" }));
-    // Geliştirici Ana Monitörü (ekran kilitli, güvenli — sadece sağ alt köşesinde küçük sarı Post-it var!)
-    svg.appendChild(svgEl("rect", { x: "138", y: "122", width: "176", height: "108", rx: "9", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("rect", { x: "145", y: "129", width: "162", height: "94", rx: "4", fill: "#1E293B" }));
-    svg.appendChild(svgEl("rect", { x: "212", y: "230", width: "28", height: "14", fill: "#64748B" }));
-    svg.appendChild(svgEl("rect", { x: "192", y: "242", width: "68", height: "6", rx: "3", fill: "#475569" }));
-    // Kilitli ekran ikonu (monitör ortasında — monitör kendisi temiz, Post-it riskli)
-    svg.appendChild(svgEl("rect", { x: "217", y: "164", width: "18", height: "14", rx: "3", fill: "#38BDF8" }));
-    svg.appendChild(svgEl("path", { d: "M 221 164 V 158 A 5 5 0 0 1 231 158 V 164", fill: "none", stroke: "#38BDF8", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("text", { x: "226", y: "194", "text-anchor": "middle", fill: "#94A3B8", "font-size": "10", "font-weight": "700" }, "Kilitli Ekran"));
-
-    // BÖLGE 2 (ÜST ORTA): KİTAPLIK & EVRAK RAFI
-    svg.appendChild(svgEl("rect", { x: "524", y: "116", width: "278", height: "146", rx: "8", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("line", { x1: "524", y1: "178", x2: "802", y2: "178", stroke: "#CBD5E1", "stroke-width": "3" }));
-    // Üst raf dekor kutuları
-    svg.appendChild(svgEl("rect", { x: "540", y: "130", width: "62", height: "42", rx: "4", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" }));
-    svg.appendChild(svgEl("rect", { x: "612", y: "136", width: "54", height: "36", rx: "4", fill: "#DBEAFE", stroke: "#93C5FD", "stroke-width": "1.5" }));
-
-    // BÖLGE 3 (SAĞ ÜST): YAZICI TEZGAHI
-    svg.appendChild(svgEl("rect", { x: "832", y: "148", width: "326", height: "162", rx: "10", fill: "#DFD2BE", stroke: "#C4B399", "stroke-width": "2.5" }));
-    // Ağ Yazıcısı (arka plan donanım)
-    svg.appendChild(svgEl("rect", { x: "862", y: "118", width: "164", height: "110", rx: "10", fill: "#FFFFFF", stroke: "#64748B", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("rect", { x: "884", y: "104", width: "120", height: "20", rx: "3", fill: "#F1F5F9", stroke: "#94A3B8", "stroke-width": "1.5" }));
-    svg.appendChild(svgEl("rect", { x: "886", y: "184", width: "116", height: "32", rx: "4", fill: "#E2E8F0" }));
-    svg.appendChild(svgEl("circle", { cx: "1004", cy: "142", r: "5", fill: "#10B981" }));
-    svg.appendChild(svgEl("rect", { x: "884", y: "136", width: "64", height: "14", rx: "3", fill: "#1E293B" }));
-    svg.appendChild(svgEl("text", { x: "944", y: "172", "text-anchor": "middle", fill: "#64748B", "font-size": "10", "font-weight": "700" }, "Ağ Yazıcısı"));
-
-    // BÖLGE 4 (SOL ALT): YAN ÇALIŞAN MASASI (Boş sandalye ile)
-    svg.appendChild(svgEl("rect", { x: "38", y: "456", width: "422", height: "234", rx: "12", fill: "#DFD2BE", stroke: "#C4B399", "stroke-width": "2.5" }));
-    // Geri itilmiş boş ofis sandalyesi
-    svg.appendChild(svgEl("rect", { x: "166", y: "702", width: "96", height: "64", rx: "18", fill: "#475569", stroke: "#334155", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("rect", { x: "176", y: "750", width: "76", height: "18", rx: "8", fill: "#334155" }));
-    // Yan masa klavye
-    svg.appendChild(svgEl("rect", { x: "148", y: "614", width: "126", height: "34", rx: "5", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "1.5" }));
-
-    // BÖLGE 5 (SAĞ ALT): TOPLANTI MASASI & BÖLMESİ
-    svg.appendChild(svgEl("rect", { x: "520", y: "396", width: "642", height: "372", rx: "18", fill: "#EEF2F7", stroke: "#CBD5E1", "stroke-width": "2", "stroke-dasharray": "10 6" }));
-    // Toplantı sandalyeleri
-    [610, 770, 930].forEach((cx) => {
-      svg.appendChild(svgEl("rect", { x: String(cx), y: "424", width: "74", height: "34", rx: "10", fill: "#64748B" }));
-      svg.appendChild(svgEl("rect", { x: String(cx), y: "708", width: "74", height: "34", rx: "10", fill: "#64748B" }));
+    // Arka Duvar & Geniş Ofis Pencereleri
+    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "1600", height: "138", fill: "#F4F6FA" }));
+    svg.appendChild(svgEl("line", { x1: "0", y1: "138", x2: "1600", y2: "138", stroke: "#CBD5E1", "stroke-width": "3" }));
+    svg.appendChild(svgEl("rect", { x: "42", y: "18", width: "440", height: "96", rx: "6", fill: "#E0F2FE", stroke: "#94A3B8", "stroke-width": "3" }));
+    [152, 262, 372].forEach((wx) => {
+      svg.appendChild(svgEl("line", { x1: String(wx), y1: "18", x2: String(wx), y2: "114", stroke: "#94A3B8", "stroke-width": "2.2" }));
     });
-    // Geniş Konferans Masası
-    svg.appendChild(svgEl("rect", { x: "564", y: "462", width: "554", height: "242", rx: "22", fill: "#D9C9B2", stroke: "#BCA88B", "stroke-width": "3" }));
-    svg.appendChild(svgEl("rect", { x: "588", y: "486", width: "506", height: "194", rx: "14", fill: "#E5D8C5" }));
+    // Sağ arka duvar cam pano / beyaz tahta
+    svg.appendChild(svgEl("rect", { x: "1140", y: "22", width: "390", height: "92", rx: "6", fill: "#FFFFFF", stroke: "#94A3B8", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("line", { x1: "1168", y1: "48", x2: "1310", y2: "48", stroke: "#94A3B8", "stroke-width": "3" }));
+    svg.appendChild(svgEl("line", { x1: "1168", y1: "66", x2: "1268", y2: "66", stroke: "#CBD5E1", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("line", { x1: "1168", y1: "84", x2: "1348", y2: "84", stroke: "#CBD5E1", "stroke-width": "2.5" }));
+
+    // BÖLGE 1 (SOL ÜST): KIDEMLİ GELİŞTİRİCİ ÇİFT MONİTÖR MASASI
+    svg.appendChild(svgEl("rect", { x: "38", y: "148", width: "456", height: "212", rx: "12", fill: "#DDD0BC", stroke: "#C2B196", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "152", y: "268", width: "226", height: "68", rx: "8", fill: "#334155" }));
+    svg.appendChild(svgEl("rect", { x: "182", y: "282", width: "132", height: "34", rx: "5", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" }));
+    svg.appendChild(svgEl("rect", { x: "328", y: "286", width: "18", height: "26", rx: "8", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" }));
+    // Sağ geliştirici monitörü (arka plan donanım — ekran kilitli, sağ alt köşesinde kamufle sarı Post-it var)
+    svg.appendChild(svgEl("rect", { x: "282", y: "156", width: "114", height: "82", rx: "7", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.2" }));
+    svg.appendChild(svgEl("rect", { x: "288", y: "162", width: "102", height: "70", rx: "4", fill: "#1E293B" }));
+    svg.appendChild(svgEl("rect", { x: "328", y: "238", width: "22", height: "12", fill: "#64748B" }));
+    svg.appendChild(svgEl("rect", { x: "312", y: "248", width: "54", height: "5", rx: "2.5", fill: "#475569" }));
+    svg.appendChild(svgEl("rect", { x: "325", y: "184", width: "12", height: "10", rx: "2", fill: "#38BDF8" }));
+    svg.appendChild(svgEl("path", { d: "M 328 184 V 180 A 3 3 0 0 1 334 180 V 184", fill: "none", stroke: "#38BDF8", "stroke-width": "2" }));
+
+    // BÖLGE 2 (ÜST ORTA): ARŞİV RAF SİSTEMİ & KAHVE TEZGAHI
+    svg.appendChild(svgEl("rect", { x: "556", y: "144", width: "522", height: "168", rx: "10", fill: "#F1F5F9", stroke: "#CBD5E1", "stroke-width": "2.5" }));
+    // Sol evrak rafı (İmzasız NDA bu rafın alt gözünde dosyalar arasında durur)
+    svg.appendChild(svgEl("rect", { x: "574", y: "152", width: "248", height: "146", rx: "6", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "2" }));
+    svg.appendChild(svgEl("line", { x1: "574", y1: "212", x2: "822", y2: "212", stroke: "#CBD5E1", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "588", y: "164", width: "68", height: "42", rx: "4", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.2" }));
+    svg.appendChild(svgEl("rect", { x: "666", y: "168", width: "58", height: "38", rx: "4", fill: "#DBEAFE", stroke: "#93C5FD", "stroke-width": "1.2" }));
+    svg.appendChild(svgEl("rect", { x: "736", y: "164", width: "70", height: "42", rx: "4", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.2" }));
+    svg.appendChild(svgEl("rect", { x: "588", y: "226", width: "114", height: "46", rx: "4", fill: "#F1F5F9", stroke: "#CBD5E1", "stroke-width": "1.4" }));
+    svg.appendChild(svgEl("text", { x: "645", y: "252", "text-anchor": "middle", fill: "#64748B", "font-size": "8.5", "font-weight": "700" }, "Onaylı Arşiv"));
+
+    // BÖLGE 3 (SAĞ ÜST): YAZICI & POSTA İSTASYONU
+    svg.appendChild(svgEl("rect", { x: "1134", y: "154", width: "422", height: "194", rx: "10", fill: "#DDD0BC", stroke: "#C2B196", "stroke-width": "2.5" }));
+    // Kurumsal Ağ Yazıcısı (arka plan donanım)
+    svg.appendChild(svgEl("rect", { x: "1188", y: "162", width: "196", height: "116", rx: "10", fill: "#FFFFFF", stroke: "#64748B", "stroke-width": "2.4" }));
+    svg.appendChild(svgEl("rect", { x: "1214", y: "148", width: "144", height: "20", rx: "3", fill: "#F1F5F9", stroke: "#94A3B8", "stroke-width": "1.5" }));
+    svg.appendChild(svgEl("rect", { x: "1216", y: "234", width: "140", height: "32", rx: "4", fill: "#E2E8F0" }));
+    svg.appendChild(svgEl("circle", { cx: "1360", cy: "186", r: "5", fill: "#10B981" }));
+    svg.appendChild(svgEl("rect", { x: "1214", y: "180", width: "74", height: "14", rx: "3", fill: "#1E293B" }));
+    svg.appendChild(svgEl("text", { x: "1286", y: "218", "text-anchor": "middle", fill: "#64748B", "font-size": "9.5", "font-weight": "700" }, "Ağ Yazıcısı"));
+    // Yazıcı kağıt destesi (USB yanında dekor)
+    svg.appendChild(svgEl("rect", { x: "1248", y: "292", width: "116", height: "38", rx: "4", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1.5" }));
+
+    // BÖLGE 4 (ORTA SOL): ARA ÇALIŞMA MASASI (Kilitli İş İstasyonu + Boş Masa)
+    svg.appendChild(svgEl("rect", { x: "38", y: "436", width: "456", height: "192", rx: "12", fill: "#DDD0BC", stroke: "#C2B196", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "182", y: "568", width: "112", height: "28", rx: "4", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "1.5" }));
+    svg.appendChild(svgEl("rect", { x: "338", y: "476", width: "112", height: "78", rx: "6", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1.5" }));
+    svg.appendChild(svgEl("line", { x1: "354", y1: "496", x2: "430", y2: "496", stroke: "#CBD5E1", "stroke-width": "3" }));
+    svg.appendChild(svgEl("line", { x1: "354", y1: "512", x2: "414", y2: "512", stroke: "#E2E8F0", "stroke-width": "3" }));
+    svg.appendChild(svgEl("line", { x1: "354", y1: "528", x2: "422", y2: "528", stroke: "#E2E8F0", "stroke-width": "3" }));
+
+    // BÖLGE 5 (ALT SOL): YAN ÇALIŞAN MASASI (Kilitsiz Ekran + Boş Sandalye)
+    svg.appendChild(svgEl("rect", { x: "38", y: "702", width: "472", height: "212", rx: "12", fill: "#DDD0BC", stroke: "#C2B196", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "196", y: "932", width: "92", height: "62", rx: "16", fill: "#475569", stroke: "#334155", "stroke-width": "2.4" }));
+    svg.appendChild(svgEl("rect", { x: "204", y: "980", width: "76", height: "16", rx: "7", fill: "#334155" }));
+    svg.appendChild(svgEl("rect", { x: "178", y: "836", width: "112", height: "28", rx: "4", fill: "#F8FAFC", stroke: "#94A3B8", "stroke-width": "1.5" }));
+
+    // BÖLGE 6 (ALT ORTA): DANIŞMA / RESEPSİYON MASASI
+    svg.appendChild(svgEl("rect", { x: "558", y: "728", width: "268", height: "220", rx: "14", fill: "#E2E8F0", stroke: "#CBD5E1", "stroke-width": "2" }));
+    svg.appendChild(svgEl("rect", { x: "584", y: "758", width: "216", height: "152", rx: "12", fill: "#D5C5AE", stroke: "#B8A58A", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("text", { x: "692", y: "782", "text-anchor": "middle", fill: "#64748B", "font-size": "9.5", "font-weight": "700" }, "ZİYARETÇİ KAYIT"));
+
+    // BÖLGE 7 (SAĞ ALT): GENİŞ YÖNETİM TOPLANTI ODASI (CAM BÖLMELİ)
+    svg.appendChild(svgEl("rect", { x: "884", y: "438", width: "676", height: "618", rx: "18", fill: "#EEF2F7", stroke: "#CBD5E1", "stroke-width": "2.2", "stroke-dasharray": "12 7" }));
+    // Üst & Alt Toplantı Sandalyeleri
+    [986, 1146, 1306, 1442].forEach((cx) => {
+      svg.appendChild(svgEl("rect", { x: String(cx), y: "588", width: "68", height: "32", rx: "9", fill: "#64748B" }));
+      svg.appendChild(svgEl("rect", { x: String(cx), y: "942", width: "68", height: "32", rx: "9", fill: "#64748B" }));
+    });
+    // Büyük Konferans Masası
+    svg.appendChild(svgEl("rect", { x: "934", y: "628", width: "596", height: "306", rx: "24", fill: "#D8C8B0", stroke: "#BAA587", "stroke-width": "3" }));
+    svg.appendChild(svgEl("rect", { x: "962", y: "656", width: "540", height: "250", rx: "16", fill: "#E4D7C3" }));
+    // Toplantı masası nötr boş defterler (görsel çeşitlilik)
+    svg.appendChild(svgEl("rect", { x: "1008", y: "676", width: "74", height: "54", rx: "4", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1.4" }));
+    svg.appendChild(svgEl("rect", { x: "1186", y: "676", width: "92", height: "52", rx: "4", fill: "#F1F5F9", stroke: "#CBD5E1", "stroke-width": "1.4" }));
+    svg.appendChild(svgEl("line", { x1: "1198", y1: "694", x2: "1264", y2: "694", stroke: "#CBD5E1", "stroke-width": "2" }));
+    svg.appendChild(svgEl("line", { x1: "1198", y1: "708", x2: "1250", y2: "708", stroke: "#CBD5E1", "stroke-width": "2" }));
+    // Toplantı odası duvar ekranı
+    svg.appendChild(svgEl("rect", { x: "1096", y: "462", width: "268", height: "94", rx: "8", fill: "#1E293B", stroke: "#475569", "stroke-width": "3" }));
+    svg.appendChild(svgEl("text", { x: "1230", y: "514", "text-anchor": "middle", fill: "#94A3B8", "font-size": "11", "font-weight": "700" }, "ISO 27001 DENETİM TOPLANTISI"));
 
     // =========================================================================
-    //  10 TIKLANABİLİR GÜVENLİ NESNE (SAFE DECOYS — Doğal Ofis Eşyaları)
+    //  14 TIKLANABİLİR GÜVENLİ NESNE (SAFE DECOYS — Doğal Ofis Eşyaları)
     // =========================================================================
     const decoyGroups = [];
     function registerDecoy(decoyObj, g) {
@@ -918,133 +1021,176 @@
     // 1. Masa Lambası
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "52", y: "130", width: "74", height: "126", fill: "transparent" }));
-      g.appendChild(svgEl("ellipse", { cx: "88", cy: "242", rx: "24", ry: "10", fill: "#475569" }));
-      g.appendChild(svgEl("path", { d: "M 88 238 L 72 184 L 106 154", fill: "none", stroke: "#64748B", "stroke-width": "6", "stroke-linecap": "round" }));
-      g.appendChild(svgEl("polygon", { points: "92,138 124,158 106,174 82,156", fill: "#334155" }));
+      g.appendChild(svgEl("rect", { x: "54", y: "162", width: "68", height: "116", fill: "transparent" }));
+      g.appendChild(svgEl("ellipse", { cx: "88", cy: "266", rx: "22", ry: "9", fill: "#475569" }));
+      g.appendChild(svgEl("path", { d: "M 88 262 L 72 212 L 104 182", fill: "none", stroke: "#64748B", "stroke-width": "5.5", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("polygon", { points: "90,168 120,186 104,202 82,184", fill: "#334155" }));
       registerDecoy(OFFICE_DECOYS[0], g);
     }
 
-    // 2. Kahve Kupası
+    // 2. Kilitli Monitör (Sol Geliştirici Monitörü — Güvenli Decoy)
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "342", y: "238", width: "54", height: "50", fill: "transparent" }));
-      g.appendChild(svgEl("circle", { cx: "366", cy: "264", r: "20", fill: "#FFFFFF", stroke: "#94A3B8", "stroke-width": "2.5" }));
-      g.appendChild(svgEl("circle", { cx: "366", cy: "264", r: "13", fill: "#78350F" }));
-      g.appendChild(svgEl("path", { d: "M 386 258 Q 396 264 386 270", fill: "none", stroke: "#94A3B8", "stroke-width": "4", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("rect", { x: "146", y: "156", width: "124", height: "82", rx: "7", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("rect", { x: "152", y: "162", width: "112", height: "70", rx: "4", fill: "#1E293B" }));
+      g.appendChild(svgEl("rect", { x: "201", y: "182", width: "14", height: "11", rx: "2", fill: "#10B981" }));
+      g.appendChild(svgEl("path", { d: "M 204 182 V 178 A 4 4 0 0 1 212 178 V 182", fill: "none", stroke: "#10B981", "stroke-width": "2" }));
+      g.appendChild(svgEl("text", { x: "208", y: "212", "text-anchor": "middle", fill: "#94A3B8", "font-size": "8.5", "font-weight": "700" }, "Kilitli Ekran"));
       registerDecoy(OFFICE_DECOYS[1], g);
     }
 
-    // 3. Duvar Saati
+    // 3. Kahve Kupası
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("circle", { cx: "457", cy: "91", r: "34", fill: "#FFFFFF", stroke: "#475569", "stroke-width": "4" }));
-      g.appendChild(svgEl("line", { x1: "457", y1: "91", x2: "457", y2: "69", stroke: "#0F172A", "stroke-width": "3", "stroke-linecap": "round" }));
-      g.appendChild(svgEl("line", { x1: "457", y1: "91", x2: "474", y2: "91", stroke: "#06B6D4", "stroke-width": "2.5", "stroke-linecap": "round" }));
-      g.appendChild(svgEl("circle", { cx: "457", cy: "91", r: "3.5", fill: "#0F172A" }));
+      g.appendChild(svgEl("rect", { x: "422", y: "274", width: "48", height: "46", fill: "transparent" }));
+      g.appendChild(svgEl("circle", { cx: "444", cy: "297", r: "18", fill: "#FFFFFF", stroke: "#94A3B8", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("circle", { cx: "444", cy: "297", r: "11", fill: "#78350F" }));
+      g.appendChild(svgEl("path", { d: "M 462 291 Q 470 297 462 303", fill: "none", stroke: "#94A3B8", "stroke-width": "3.5", "stroke-linecap": "round" }));
       registerDecoy(OFFICE_DECOYS[2], g);
     }
 
-    // 4. Çerçeveli ISO 27001 Sertifikası
+    // 4. Duvar Saati
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "530", y: "36", width: "120", height: "70", rx: "5", fill: "#FFFFFF", stroke: "#334155", "stroke-width": "4" }));
-      g.appendChild(svgEl("rect", { x: "538", y: "44", width: "104", height: "54", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1" }));
-      g.appendChild(svgEl("text", { x: "590", y: "66", "text-anchor": "middle", fill: "#0F172A", "font-size": "10", "font-weight": "800" }, "ISO/IEC 27001"));
-      g.appendChild(svgEl("text", { x: "590", y: "82", "text-anchor": "middle", fill: "#64748B", "font-size": "8.5", "font-weight": "600" }, "SERTİFİKA"));
-      g.appendChild(svgEl("circle", { cx: "628", cy: "86", r: "7", fill: "#F59E0B" }));
+      g.appendChild(svgEl("circle", { cx: "572", cy: "78", r: "32", fill: "#FFFFFF", stroke: "#475569", "stroke-width": "3.5" }));
+      g.appendChild(svgEl("line", { x1: "572", y1: "78", x2: "572", y2: "58", stroke: "#0F172A", "stroke-width": "2.8", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("line", { x1: "572", y1: "78", x2: "588", y2: "78", stroke: "#06B6D4", "stroke-width": "2.4", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("circle", { cx: "572", cy: "78", r: "3", fill: "#0F172A" }));
       registerDecoy(OFFICE_DECOYS[3], g);
     }
 
-    // 5. Kilitli Dosya & Klasör Rafı
+    // 5. Çerçeveli ISO 27001 Sertifikası
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "696", y: "118", width: "94", height: "126", rx: "4", fill: "#F1F5F9", stroke: "#CBD5E1", "stroke-width": "1.5" }));
-      const bookColors = ["#334155", "#0284C7", "#475569", "#0F766E"];
-      bookColors.forEach((col, i) => {
-        g.appendChild(svgEl("rect", { x: String(704 + i * 20), y: "128", width: "16", height: "46", rx: "2", fill: col }));
-      });
-      bookColors.forEach((col, i) => {
-        g.appendChild(svgEl("rect", { x: String(704 + i * 20), y: "188", width: "16", height: "48", rx: "2", fill: col }));
-      });
+      g.appendChild(svgEl("rect", { x: "642", y: "38", width: "118", height: "68", rx: "5", fill: "#FFFFFF", stroke: "#334155", "stroke-width": "3.5" }));
+      g.appendChild(svgEl("rect", { x: "650", y: "46", width: "102", height: "52", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1" }));
+      g.appendChild(svgEl("text", { x: "701", y: "67", "text-anchor": "middle", fill: "#0F172A", "font-size": "9.5", "font-weight": "800" }, "ISO/IEC 27001"));
+      g.appendChild(svgEl("text", { x: "701", y: "83", "text-anchor": "middle", fill: "#64748B", "font-size": "8", "font-weight": "600" }, "SERTİFİKA"));
+      g.appendChild(svgEl("circle", { cx: "739", cy: "86", r: "6.5", fill: "#F59E0B" }));
       registerDecoy(OFFICE_DECOYS[4], g);
     }
 
-    // 6. Evrak İmha Makinesi
+    // 6. Kahve Makinesi
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "1054", y: "184", width: "88", height: "110", rx: "8", fill: "#334155", stroke: "#1E293B", "stroke-width": "2.5" }));
-      g.appendChild(svgEl("rect", { x: "1064", y: "194", width: "68", height: "12", rx: "3", fill: "#0F172A" }));
-      g.appendChild(svgEl("rect", { x: "1068", y: "220", width: "60", height: "54", rx: "4", fill: "#475569" }));
-      g.appendChild(svgEl("circle", { cx: "1126", cy: "212", r: "3.5", fill: "#10B981" }));
-      g.appendChild(svgEl("text", { x: "1098", y: "252", "text-anchor": "middle", fill: "#CBD5E1", "font-size": "9.5", "font-weight": "700" }, "İMHA"));
+      g.appendChild(svgEl("rect", { x: "846", y: "184", width: "86", height: "106", rx: "8", fill: "#334155", stroke: "#1E293B", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("rect", { x: "856", y: "194", width: "66", height: "24", rx: "4", fill: "#1E293B" }));
+      g.appendChild(svgEl("circle", { cx: "872", cy: "206", r: "4", fill: "#10B981" }));
+      g.appendChild(svgEl("circle", { cx: "888", cy: "206", r: "4", fill: "#38BDF8" }));
+      g.appendChild(svgEl("rect", { x: "862", y: "228", width: "54", height: "46", rx: "4", fill: "#0F172A" }));
+      g.appendChild(svgEl("rect", { x: "878", y: "252", width: "22", height: "18", rx: "3", fill: "#F8FAFC" }));
       registerDecoy(OFFICE_DECOYS[5], g);
     }
 
-    // 7. Saksı Bitkisi
+    // 7. Kilitli Klasör Rafı
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "44", y: "634", width: "80", height: "112", fill: "transparent" }));
-      g.appendChild(svgEl("path", { d: "M 62 696 L 106 696 L 100 742 L 68 742 Z", fill: "#64748B", stroke: "#475569", "stroke-width": "2" }));
-      g.appendChild(svgEl("path", { d: "M 84 696 C 60 676 52 648 76 640 C 88 654 88 676 84 696 Z", fill: "#15803D" }));
-      g.appendChild(svgEl("path", { d: "M 84 696 C 108 676 118 654 96 644 C 84 658 84 676 84 696 Z", fill: "#16A34A" }));
-      g.appendChild(svgEl("path", { d: "M 84 696 C 64 686 48 678 52 664 C 66 666 78 680 84 696 Z", fill: "#22C55E" }));
+      g.appendChild(svgEl("rect", { x: "966", y: "150", width: "94", height: "124", rx: "4", fill: "#F1F5F9", stroke: "#CBD5E1", "stroke-width": "1.5" }));
+      const bookColors = ["#334155", "#0284C7", "#475569", "#0F766E"];
+      bookColors.forEach((col, i) => {
+        g.appendChild(svgEl("rect", { x: String(974 + i * 20), y: "160", width: "16", height: "44", rx: "2", fill: col }));
+        g.appendChild(svgEl("rect", { x: String(974 + i * 20), y: "218", width: "16", height: "46", rx: "2", fill: col }));
+      });
       registerDecoy(OFFICE_DECOYS[6], g);
     }
 
-    // 8. Su Matarası
+    // 8. Evrak İmha Makinesi
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "318", y: "548", width: "46", height: "88", fill: "transparent" }));
-      g.appendChild(svgEl("rect", { x: "332", y: "552", width: "18", height: "12", rx: "3", fill: "#334155" }));
-      g.appendChild(svgEl("rect", { x: "324", y: "564", width: "34", height: "68", rx: "10", fill: "#0284C7", stroke: "#0369A1", "stroke-width": "2" }));
-      g.appendChild(svgEl("rect", { x: "330", y: "578", width: "6", height: "38", rx: "3", fill: "#7DD3FC", opacity: "0.55" }));
+      g.appendChild(svgEl("rect", { x: "1438", y: "214", width: "86", height: "112", rx: "8", fill: "#334155", stroke: "#1E293B", "stroke-width": "2.4" }));
+      g.appendChild(svgEl("rect", { x: "1448", y: "224", width: "66", height: "11", rx: "3", fill: "#0F172A" }));
+      g.appendChild(svgEl("rect", { x: "1452", y: "250", width: "58", height: "54", rx: "4", fill: "#475569" }));
+      g.appendChild(svgEl("circle", { cx: "1508", cy: "242", r: "3.5", fill: "#10B981" }));
+      g.appendChild(svgEl("text", { x: "1481", y: "281", "text-anchor": "middle", fill: "#CBD5E1", "font-size": "9", "font-weight": "700" }, "İMHA"));
       registerDecoy(OFFICE_DECOYS[7], g);
     }
 
-    // 9. Zımba
+    // 9. Kilitli İş İstasyonu (Orta Sol Masa — Güvenli Decoy)
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "374", y: "612", width: "64", height: "40", fill: "transparent" }));
-      g.appendChild(svgEl("rect", { x: "378", y: "632", width: "56", height: "12", rx: "4", fill: "#475569" }));
-      g.appendChild(svgEl("path", { d: "M 380 632 L 386 618 L 430 622 L 432 632 Z", fill: "#1E293B" }));
+      g.appendChild(svgEl("rect", { x: "174", y: "472", width: "124", height: "80", rx: "7", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("rect", { x: "180", y: "478", width: "112", height: "68", rx: "4", fill: "#1E293B" }));
+      g.appendChild(svgEl("rect", { x: "229", y: "498", width: "14", height: "11", rx: "2", fill: "#10B981" }));
+      g.appendChild(svgEl("path", { d: "M 232 498 V 494 A 4 4 0 0 1 240 494 V 498", fill: "none", stroke: "#10B981", "stroke-width": "2" }));
+      g.appendChild(svgEl("text", { x: "236", y: "528", "text-anchor": "middle", fill: "#94A3B8", "font-size": "8.5", "font-weight": "700" }, "Oturum Kilitli"));
       registerDecoy(OFFICE_DECOYS[8], g);
     }
 
-    // 10. Kilitli & Şifreli Kurumsal Tablet
+    // 10. Su Matarası
     {
       const g = svgEl("g");
-      g.appendChild(svgEl("rect", { x: "794", y: "548", width: "100", height: "82", rx: "10", fill: "#0F172A", stroke: "#475569", "stroke-width": "2.5" }));
-      g.appendChild(svgEl("rect", { x: "802", y: "556", width: "84", height: "66", rx: "5", fill: "#1E293B" }));
-      g.appendChild(svgEl("rect", { x: "837", y: "576", width: "14", height: "11", rx: "2", fill: "#10B981" }));
-      g.appendChild(svgEl("path", { d: "M 840 576 V 571 A 4 4 0 0 1 848 571 V 576", fill: "none", stroke: "#10B981", "stroke-width": "2.2" }));
-      g.appendChild(svgEl("text", { x: "844", y: "606", "text-anchor": "middle", fill: "#94A3B8", "font-size": "8.5", "font-weight": "700" }, "Şifreli • Kilitli"));
+      g.appendChild(svgEl("rect", { x: "348", y: "774", width: "46", height: "82", fill: "transparent" }));
+      g.appendChild(svgEl("rect", { x: "362", y: "778", width: "18", height: "11", rx: "3", fill: "#334155" }));
+      g.appendChild(svgEl("rect", { x: "354", y: "789", width: "34", height: "64", rx: "10", fill: "#0284C7", stroke: "#0369A1", "stroke-width": "2" }));
+      g.appendChild(svgEl("rect", { x: "360", y: "802", width: "6", height: "34", rx: "3", fill: "#7DD3FC", opacity: "0.55" }));
       registerDecoy(OFFICE_DECOYS[9], g);
     }
 
+    // 11. Zımba
+    {
+      const g = svgEl("g");
+      g.appendChild(svgEl("rect", { x: "422", y: "820", width: "60", height: "38", fill: "transparent" }));
+      g.appendChild(svgEl("rect", { x: "426", y: "838", width: "52", height: "12", rx: "4", fill: "#475569" }));
+      g.appendChild(svgEl("path", { d: "M 428 838 L 434 824 L 474 828 L 476 838 Z", fill: "#1E293B" }));
+      registerDecoy(OFFICE_DECOYS[10], g);
+    }
+
+    // 12. Saksı Bitkisi
+    {
+      const g = svgEl("g");
+      g.appendChild(svgEl("rect", { x: "56", y: "924", width: "84", height: "118", fill: "transparent" }));
+      g.appendChild(svgEl("path", { d: "M 74 992 L 122 992 L 116 1038 L 80 1038 Z", fill: "#64748B", stroke: "#475569", "stroke-width": "2" }));
+      g.appendChild(svgEl("path", { d: "M 98 992 C 74 972 64 940 90 932 C 102 946 102 970 98 992 Z", fill: "#15803D" }));
+      g.appendChild(svgEl("path", { d: "M 98 992 C 122 972 132 948 110 938 C 98 952 98 972 98 992 Z", fill: "#16A34A" }));
+      g.appendChild(svgEl("path", { d: "M 98 992 C 78 982 62 972 66 958 C 80 960 92 974 98 992 Z", fill: "#22C55E" }));
+      registerDecoy(OFFICE_DECOYS[11], g);
+    }
+
+    // 13. Güvenli Ziyaretçi Kayıt Tableti (Resepsiyon)
+    {
+      const g = svgEl("g");
+      g.appendChild(svgEl("rect", { x: "618", y: "794", width: "104", height: "78", rx: "9", fill: "#0F172A", stroke: "#475569", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("rect", { x: "625", y: "801", width: "90", height: "64", rx: "5", fill: "#1E293B" }));
+      g.appendChild(svgEl("rect", { x: "663", y: "817", width: "14", height: "10", rx: "2", fill: "#10B981" }));
+      g.appendChild(svgEl("path", { d: "M 666 817 V 813 A 4 4 0 0 1 674 813 V 817", fill: "none", stroke: "#10B981", "stroke-width": "2" }));
+      g.appendChild(svgEl("text", { x: "670", y: "848", "text-anchor": "middle", fill: "#94A3B8", "font-size": "8", "font-weight": "700" }, "KVKK Onaylı"));
+      registerDecoy(OFFICE_DECOYS[12], g);
+    }
+
+    // 14. Şifreli Toplantı Tableti (Konferans Masası Ortası)
+    {
+      const g = svgEl("g");
+      g.appendChild(svgEl("rect", { x: "1206", y: "796", width: "104", height: "78", rx: "9", fill: "#0F172A", stroke: "#475569", "stroke-width": "2.2" }));
+      g.appendChild(svgEl("rect", { x: "1213", y: "803", width: "90", height: "64", rx: "5", fill: "#1E293B" }));
+      g.appendChild(svgEl("rect", { x: "1251", y: "820", width: "14", height: "10", rx: "2", fill: "#10B981" }));
+      g.appendChild(svgEl("path", { d: "M 1254 820 V 816 A 4 4 0 0 1 1262 816 V 820", fill: "none", stroke: "#10B981", "stroke-width": "2" }));
+      g.appendChild(svgEl("text", { x: "1258", y: "851", "text-anchor": "middle", fill: "#94A3B8", "font-size": "8", "font-weight": "700" }, "Şifreli • Kilitli"));
+      registerDecoy(OFFICE_DECOYS[13], g);
+    }
+
     // =========================================================================
-    //  6 DOĞAL GİZLENMİŞ GÜVENLİK AÇIĞI (Abartısız, Gerçekçi Boyut & Konum)
+    //  6 KÜÇÜK & KAMUFLE GÜVENLİK AÇIĞI (Yakınlaştırmayı Gerektiren Boyutlar)
     // =========================================================================
 
-    // AÇIK 1: Monitör köşesine sıkıştırılmış küçük sarı Parola Post-it'i (A.9.3.1)
+    // AÇIK 1: Sağ monitör köşesine sıkıştırılmış minik sarı Post-it (A.9.3.1)
     const hsNote = svgEl("g", { class: "office-hotspot", "data-hazard": "sticky-note", tabindex: "0", role: "button", "aria-label": "Monitör kenarındaki yapışkan not" });
-    const noteBg = svgEl("path", { d: "M 248 174 H 304 V 210 L 294 220 H 248 Z", fill: "#FEF08A", stroke: "#CA8A04", "stroke-width": "1.2" });
-    const noteFold = svgEl("path", { d: "M 294 220 V 210 H 304 Z", fill: "#EAB308" });
-    const noteT1 = svgEl("text", { x: "276", y: "191", "text-anchor": "middle", fill: "#713F12", "font-size": "8.5", "font-weight": "800" }, "Şifre:");
-    const noteT2 = svgEl("text", { x: "276", y: "205", "text-anchor": "middle", fill: "#0F172A", "font-size": "9.5", "font-weight": "800" }, "Adm26!");
+    const noteBg = svgEl("path", { d: "M 344 204 H 382 V 226 L 374 234 H 344 Z", fill: "#FDE68A", stroke: "#B45309", "stroke-width": "1" });
+    const noteFold = svgEl("path", { d: "M 374 234 V 226 H 382 Z", fill: "#D97706" });
+    const noteT1 = svgEl("text", { x: "363", y: "215", "text-anchor": "middle", fill: "#78350F", "font-size": "6.5", "font-weight": "700" }, "Şifre:");
+    const noteT2 = svgEl("text", { x: "363", y: "225", "text-anchor": "middle", fill: "#1E293B", "font-size": "7.2", "font-weight": "800" }, "Adm26!");
     hsNote.appendChild(noteBg);
     hsNote.appendChild(noteFold);
     hsNote.appendChild(noteT1);
     hsNote.appendChild(noteT2);
     svg.appendChild(hsNote);
 
-    // AÇIK 2: Rafta duran İmzasız Stajyer NDA sözleşmesi (A.13.2.4)
+    // AÇIK 2: Evrak rafında diğer dosyalar arasında gizli İmzasız NDA (A.13.2.4)
     const hsNda = svgEl("g", { class: "office-hotspot", "data-hazard": "intern-nda", tabindex: "0", role: "button", "aria-label": "Raftaki stajyer NDA sözleşmesi" });
-    const ndaBg = svgEl("rect", { x: "562", y: "186", width: "120", height: "58", rx: "4", fill: "#FFFFFF", stroke: "#94A3B8", "stroke-width": "1.5" });
-    const ndaBar = svgEl("rect", { x: "562", y: "186", width: "120", height: "16", rx: "3", fill: "#E2E8F0" });
-    const ndaTitle = svgEl("text", { x: "622", y: "198", "text-anchor": "middle", fill: "#0F172A", "font-size": "8.8", "font-weight": "800" }, "Stajyer NDA");
-    const ndaLine = svgEl("line", { x1: "574", y1: "214", x2: "670", y2: "214", stroke: "#CBD5E1", "stroke-width": "2" });
-    const ndaSign = svgEl("text", { x: "622", y: "234", "text-anchor": "middle", fill: "#B91C1C", "font-size": "9.5", "font-weight": "800" }, "İmza: (Boş)");
+    const ndaBg = svgEl("rect", { x: "718", y: "224", width: "88", height: "44", rx: "3", fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": "1.2" });
+    const ndaBar = svgEl("rect", { x: "718", y: "224", width: "88", height: "13", rx: "2", fill: "#E2E8F0" });
+    const ndaTitle = svgEl("text", { x: "762", y: "233", "text-anchor": "middle", fill: "#334155", "font-size": "7", "font-weight": "700" }, "Stajyer NDA");
+    const ndaLine = svgEl("line", { x1: "726", y1: "245", x2: "798", y2: "245", stroke: "#CBD5E1", "stroke-width": "1.5" });
+    const ndaSign = svgEl("text", { x: "762", y: "260", "text-anchor": "middle", fill: "#9F1239", "font-size": "7.5", "font-weight": "700" }, "İmza: (Boş)");
     hsNda.appendChild(ndaBg);
     hsNda.appendChild(ndaBar);
     hsNda.appendChild(ndaTitle);
@@ -1052,30 +1198,30 @@
     hsNda.appendChild(ndaSign);
     svg.appendChild(hsNda);
 
-    // AÇIK 3: Yazıcı yanında unutulmuş minik şifresiz USB bellek (A.13.2.1)
+    // AÇIK 3: Yazıcı kenarında bırakılmış minik şifresiz USB bellek (A.13.2.1)
     const hsUsb = svgEl("g", { class: "office-hotspot", "data-hazard": "usb-drive", tabindex: "0", role: "button", "aria-label": "Yazıcı yanındaki USB bellek" });
-    const usbHit = svgEl("rect", { x: "842", y: "240", width: "78", height: "40", fill: "transparent" });
-    const usbMetal = svgEl("rect", { x: "848", y: "250", width: "16", height: "18", rx: "2", fill: "#E2E8F0", stroke: "#64748B", "stroke-width": "1.2" });
-    const usbBody = svgEl("rect", { x: "864", y: "246", width: "50", height: "26", rx: "5", fill: "#B91C1C", stroke: "#7F1D1D", "stroke-width": "1.5" });
-    const usbLabel = svgEl("text", { x: "889", y: "262", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "8.5", "font-weight": "800" }, "Bütçe");
+    const usbHit = svgEl("rect", { x: "1164", y: "298", width: "52", height: "28", fill: "transparent" });
+    const usbMetal = svgEl("rect", { x: "1168", y: "306", width: "11", height: "12", rx: "1.5", fill: "#CBD5E1", stroke: "#64748B", "stroke-width": "1" });
+    const usbBody = svgEl("rect", { x: "1179", y: "303", width: "33", height: "18", rx: "4", fill: "#64748B", stroke: "#334155", "stroke-width": "1.2" });
+    const usbLabel = svgEl("text", { x: "1195", y: "314", "text-anchor": "middle", fill: "#F8FAFC", "font-size": "6.5", "font-weight": "700" }, "Bütçe");
     hsUsb.appendChild(usbHit);
     hsUsb.appendChild(usbMetal);
     hsUsb.appendChild(usbBody);
     hsUsb.appendChild(usbLabel);
     svg.appendChild(hsUsb);
 
-    // AÇIK 4: Yan masada kilitlenmeden açık bırakılmış monitör (A.9.4.2)
+    // AÇIK 4: Yan masadaki kilitli monitörlerle aynı boyutta ama kilitsiz açık monitör (A.9.4.2)
     const hsPc = svgEl("g", { class: "office-hotspot", "data-hazard": "unlocked-pc", tabindex: "0", role: "button", "aria-label": "Yan masadaki açık monitör" });
-    const pcFrame = svgEl("rect", { x: "112", y: "486", width: "164", height: "106", rx: "8", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.5" });
-    const pcScreen = svgEl("rect", { x: "119", y: "493", width: "150", height: "92", rx: "4", fill: "#FFFFFF" });
-    const pcTop = svgEl("rect", { x: "119", y: "493", width: "150", height: "20", rx: "3", fill: "#334155" });
-    const pcLockB = svgEl("rect", { x: "127", y: "500", width: "8", height: "7", rx: "1", fill: "#F43F5E" });
-    const pcLockA = svgEl("path", { d: "M 129 500 V 497 A 2.5 2.5 0 0 1 134 496", fill: "none", stroke: "#F43F5E", "stroke-width": "1.5" });
-    const pcTitle = svgEl("text", { x: "198", y: "507", "text-anchor": "middle", fill: "#F8FAFC", "font-size": "8.8", "font-weight": "700" }, "Admin Paneli • Açık");
-    svg.appendChild(svgEl("rect", { x: "180", y: "592", width: "28", height: "12", fill: "#64748B" }));
-    const pcRow1 = svgEl("rect", { x: "128", y: "522", width: "88", height: "8", rx: "3", fill: "#CBD5E1" });
-    const pcRow2 = svgEl("rect", { x: "128", y: "538", width: "124", height: "8", rx: "3", fill: "#E2E8F0" });
-    const pcSub = svgEl("text", { x: "194", y: "570", "text-anchor": "middle", fill: "#64748B", "font-size": "9", "font-weight": "700" }, "Oturum Kilitsiz");
+    const pcFrame = svgEl("rect", { x: "174", y: "742", width: "116", height: "74", rx: "7", fill: "#0F172A", stroke: "#334155", "stroke-width": "2.2" });
+    const pcScreen = svgEl("rect", { x: "180", y: "748", width: "104", height: "62", rx: "3.5", fill: "#F8FAFC" });
+    const pcTop = svgEl("rect", { x: "180", y: "748", width: "104", height: "14", rx: "3", fill: "#334155" });
+    const pcLockB = svgEl("rect", { x: "186", y: "753", width: "6", height: "5", rx: "1", fill: "#F43F5E" });
+    const pcLockA = svgEl("path", { d: "M 187.5 753 V 751 A 2 2 0 0 1 191.5 750.5", fill: "none", stroke: "#F43F5E", "stroke-width": "1.2" });
+    const pcTitle = svgEl("text", { x: "236", y: "758", "text-anchor": "middle", fill: "#F8FAFC", "font-size": "6.8", "font-weight": "700" }, "Admin Panel");
+    svg.appendChild(svgEl("rect", { x: "222", y: "816", width: "20", height: "10", fill: "#64748B" }));
+    const pcRow1 = svgEl("rect", { x: "188", y: "769", width: "60", height: "6", rx: "2", fill: "#CBD5E1" });
+    const pcRow2 = svgEl("rect", { x: "188", y: "780", width: "84", height: "6", rx: "2", fill: "#E2E8F0" });
+    const pcSub = svgEl("text", { x: "232", y: "802", "text-anchor": "middle", fill: "#64748B", "font-size": "7", "font-weight": "700" }, "Oturum Kilitsiz");
     hsPc.appendChild(pcFrame);
     hsPc.appendChild(pcScreen);
     hsPc.appendChild(pcTop);
@@ -1087,15 +1233,15 @@
     hsPc.appendChild(pcSub);
     svg.appendChild(hsPc);
 
-    // AÇIK 5: Toplantı masasında açık bırakılmış İK Maaş Dosyası (A.9.4.1)
+    // AÇIK 5: Konferans masasında nötr bej İK Maaş Dosyası (A.9.4.1)
     const hsSheet = svgEl("g", { class: "office-hotspot", "data-hazard": "salary-sheet", tabindex: "0", role: "button", "aria-label": "Toplantı masasında açık İK dosyası" });
-    const sheetTab = svgEl("path", { d: "M 618 534 L 618 524 Q 618 520 624 520 L 678 520 Q 684 520 688 526 L 692 534 Z", fill: "#D97706" });
-    const sheetBg = svgEl("rect", { x: "618", y: "530", width: "150", height: "106", rx: "6", fill: "#FFFBEB", stroke: "#D97706", "stroke-width": "1.8" });
-    const sheetPaper = svgEl("rect", { x: "626", y: "538", width: "134", height: "90", rx: "3", fill: "#FFFFFF", stroke: "#E2E8F0", "stroke-width": "1" });
-    const sheetTitle = svgEl("text", { x: "693", y: "556", "text-anchor": "middle", fill: "#B45309", "font-size": "9.5", "font-weight": "800" }, "İK Maaş Bordrosu");
-    const sLine1 = svgEl("text", { x: "636", y: "576", fill: "#334155", "font-size": "9", "font-weight": "600" }, "Ahmet Y. — 85.000 TL");
-    const sLine2 = svgEl("text", { x: "636", y: "594", fill: "#334155", "font-size": "9", "font-weight": "600" }, "Selin K.  — 92.000 TL");
-    const sLine3 = svgEl("text", { x: "636", y: "612", fill: "#334155", "font-size": "9", "font-weight": "600" }, "Mert A.  — 78.000 TL");
+    const sheetTab = svgEl("path", { d: "M 1044 790 L 1044 783 Q 1044 780 1049 780 L 1086 780 Q 1091 780 1094 784 L 1097 790 Z", fill: "#B8A58A" });
+    const sheetBg = svgEl("rect", { x: "1044", y: "788", width: "106", height: "68", rx: "5", fill: "#EFE6D8", stroke: "#B8A58A", "stroke-width": "1.4" });
+    const sheetPaper = svgEl("rect", { x: "1050", y: "794", width: "94", height: "56", rx: "3", fill: "#FFFFFF", stroke: "#E2E8F0", "stroke-width": "1" });
+    const sheetTitle = svgEl("text", { x: "1097", y: "806", "text-anchor": "middle", fill: "#78350F", "font-size": "7.2", "font-weight": "800" }, "İK Maaş Bordrosu");
+    const sLine1 = svgEl("text", { x: "1056", y: "819", fill: "#475569", "font-size": "6.6", "font-weight": "600" }, "Ahmet Y. — 85.000 TL");
+    const sLine2 = svgEl("text", { x: "1056", y: "831", fill: "#475569", "font-size": "6.6", "font-weight": "600" }, "Selin K.  — 92.000 TL");
+    const sLine3 = svgEl("text", { x: "1056", y: "843", fill: "#475569", "font-size": "6.6", "font-weight": "600" }, "Mert A.  — 78.000 TL");
     hsSheet.appendChild(sheetTab);
     hsSheet.appendChild(sheetBg);
     hsSheet.appendChild(sheetPaper);
@@ -1105,16 +1251,16 @@
     hsSheet.appendChild(sLine3);
     svg.appendChild(hsSheet);
 
-    // AÇIK 6: Toplantı masasında kişisel WhatsApp Web açık dizüstü (A.13.2.3)
+    // AÇIK 6: Konferans masasının sağ ucunda küçük dizüstünde WhatsApp Web (A.13.2.3)
     const hsWa = svgEl("g", { class: "office-hotspot", "data-hazard": "whatsapp-web", tabindex: "0", role: "button", "aria-label": "Toplantı masasındaki dizüstü bilgisayar" });
-    const waFrame = svgEl("rect", { x: "922", y: "510", width: "146", height: "98", rx: "8", fill: "#0F172A", stroke: "#334155", "stroke-width": "2" });
-    const waBase = svgEl("rect", { x: "914", y: "608", width: "162", height: "8", rx: "4", fill: "#94A3B8" });
-    const waBg = svgEl("rect", { x: "928", y: "516", width: "134", height: "86", rx: "4", fill: "#F0FDF4" });
-    const waHead = svgEl("rect", { x: "928", y: "516", width: "134", height: "19", rx: "3", fill: "#15803D" });
-    const waTitle = svgEl("text", { x: "995", y: "529", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "9", "font-weight": "800" }, "WhatsApp Web");
-    const waBubble = svgEl("rect", { x: "936", y: "542", width: "118", height: "38", rx: "6", fill: "#DCFCE7", stroke: "#86EFAC", "stroke-width": "1" });
-    const waMsg1 = svgEl("text", { x: "942", y: "557", fill: "#14532D", "font-size": "8.5", "font-weight": "700" }, "Müşteri T.C. 2481...");
-    const waMsg2 = svgEl("text", { x: "942", y: "571", fill: "#166534", "font-size": "8", "font-weight": "600" }, "Kişisel gruptan attım");
+    const waFrame = svgEl("rect", { x: "1362", y: "758", width: "106", height: "68", rx: "6", fill: "#0F172A", stroke: "#334155", "stroke-width": "1.8" });
+    const waBase = svgEl("rect", { x: "1356", y: "826", width: "118", height: "6", rx: "3", fill: "#94A3B8" });
+    const waBg = svgEl("rect", { x: "1367", y: "763", width: "96", height: "58", rx: "3", fill: "#F8FAFC" });
+    const waHead = svgEl("rect", { x: "1367", y: "763", width: "96", height: "14", rx: "2", fill: "#166534" });
+    const waTitle = svgEl("text", { x: "1415", y: "773", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "6.8", "font-weight": "700" }, "WhatsApp Web");
+    const waBubble = svgEl("rect", { x: "1373", y: "782", width: "84", height: "28", rx: "4", fill: "#DCFCE7", stroke: "#BBF7D0", "stroke-width": "0.8" });
+    const waMsg1 = svgEl("text", { x: "1378", y: "793", fill: "#14532D", "font-size": "6.4", "font-weight": "700" }, "Müşteri T.C. 2481...");
+    const waMsg2 = svgEl("text", { x: "1378", y: "804", fill: "#166534", "font-size": "6", "font-weight": "600" }, "Kişisel gruptan attım");
     hsWa.appendChild(waFrame);
     hsWa.appendChild(waBase);
     hsWa.appendChild(waBg);
@@ -1125,8 +1271,8 @@
     hsWa.appendChild(waMsg2);
     svg.appendChild(hsWa);
 
-    // ---- PAN & ZOOM KONTROL MOTORU ----
-    const viewState = { scale: 0.6, x: 0, y: 0, minScale: 0.3, maxScale: 2.4 };
+    // ---- PAN & ZOOM KONTROL MOTORU (1600×1100 KEŞİF) ----
+    const viewState = { scale: 0.55, x: 0, y: 0, minScale: 0.22, maxScale: 2.8 };
     const activePointers = new Map();
     let dragStartX = 0;
     let dragStartY = 0;
@@ -1168,8 +1314,8 @@
     function resetView(overview = true) {
       const { w, h } = getViewportDims();
       const fitScale = Math.min(w / OFFICE_SCENE_W, h / OFFICE_SCENE_H);
-      viewState.minScale = Math.max(0.24, fitScale);
-      viewState.scale = overview ? fitScale : Math.min(1.05, Math.max(fitScale * 1.45, 0.58));
+      viewState.minScale = Math.max(0.2, fitScale);
+      viewState.scale = overview ? fitScale : Math.min(0.95, Math.max(fitScale * 1.8, 0.48));
       viewState.x = (w - OFFICE_SCENE_W * viewState.scale) / 2;
       viewState.y = (h - OFFICE_SCENE_H * viewState.scale) / 2;
       applyTransform();
@@ -1480,7 +1626,7 @@
         pcTop.setAttribute("fill", "#059669");
         pcLockB.setAttribute("fill", "#FFFFFF");
         pcLockA.setAttribute("stroke", "#FFFFFF");
-        pcLockA.setAttribute("d", "M 129 500 V 497 A 2.5 2.5 0 0 1 134 497 V 500");
+        pcLockA.setAttribute("d", "M 187.5 753 V 751 A 2 2 0 0 1 191.5 751 V 753");
         pcTitle.textContent = "Ekran Kilitlendi";
         pcSub.setAttribute("fill", "#059669");
         pcSub.textContent = "A.9.4.2 Güvende";
