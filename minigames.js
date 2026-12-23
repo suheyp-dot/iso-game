@@ -140,36 +140,36 @@
       id: "mg-pipeline",
       type: "minigame",
       title: "Güvenli Yayın Hattı",
-      goal: "3 güvenlik kapısını doğru ISO 27001 sırasıyla (1 → 2 → 3) yerleştir.",
+      goal: "Tuzakları dışarıda bırakıp 5 güvenlik adımını doğru sırayla (1 → 5) yerleştir.",
       controlCode: "A.14.2.7–9",
-      controlTitle: "Kod İnceleme, Güvenlik Testi ve Kabul Testi",
+      controlTitle: "Güvenli Yazılım Yaşam Döngüsü ve Kabul Kontrolleri",
       department: "Güvenli Yazılım",
       icon: "git-branch",
-      durationSec: 45,
-      basePoints: 200,
+      durationSec: 60,
+      basePoints: 220,
       maxSpeedBonus: 50,
       brief:
-        "Dış Kod ile Canlıya Al arasına 3 güvenlik kapısını doğru sırayla yerleştir.",
+        "Tuzak kartları dışarıda bırakarak Dış Kod ile Canlıya Al arasına 5 güvenlik adımını doğru sırayla yerleştir.",
       revealSummary:
-        "1. Kod İnceleme (A.14.2.7) → 2. Güvenlik Testi (A.14.2.8) → 3. Kabul Testi / UAT (A.14.2.9).",
+        "1. Güvenlik Gereksinimleri & NDA (A.14.1.1) → 2. Dış Kod İnceleme (A.14.2.7) → 3. Zafiyet & Sızma Testi (A.14.2.8) → 4. UAT (A.14.2.9) → 5. Canlıya Geçiş Onayı (A.12.1.2).",
       explanation:
-        "Dış yazılımlar canlıya alınmadan önce sırasıyla kod denetimi, güvenlik testi ve kabul testinden geçer.",
-      takeaway: "Güvenli yayın sırası: Kod İnceleme, Güvenlik Testi ve Kabul Testi (UAT)."
+        "Dış yazılımlar canlıya alınmadan önce NDA, kod denetimi, sızma testi, UAT ve canlı geçiş onayından geçer.",
+      takeaway: "Güvenli yayın: NDA, Kod İnceleme, Sızma Testi, UAT ve Canlı Onay sırası izlenir."
     },
     {
       id: "mg-phishing",
       type: "minigame",
       title: "Hızlı Oltalama Avcısı",
-      goal: "Mesajı incele: oltalama ise Engelle, güvenli ise onayla.",
+      goal: "Gönderen adresi, linki ve veri talebini kontrol et!",
       controlCode: "A.13.2.3",
       controlTitle: "Elektronik Mesajlaşma Güvenliği",
       department: "Siber Savunma (SOC)",
       icon: "mail",
-      durationSec: 45,
+      durationSec: 60,
       basePoints: 200,
       maxSpeedBonus: 50,
       brief:
-        "Gelen 5 mesajı analiz et; güvenli iletileri onayla, oltalama ve yetkisiz talepleri engelle.",
+        "Her mesajı en az 5 saniye incele; gönderen adresi, link ve veri talebine göre Engelle veya Güvenli seç.",
       revealSummary:
         "Sahte alan adları, kişisel WhatsApp veri talepleri ve Gmail şifre istekleri derhal engellenmelidir.",
       explanation:
@@ -2363,19 +2363,25 @@
   }
 
   // ==========================================================================
-  //  4. GÜVENLİ YAYIN HATTI (RELEASE PIPELINE — A.14.2.7 – A.14.2.9)
+  //  4. GÜVENLİ YAYIN HATTI (5 ADIM + 2 TUZAK • SEÇİMDE ISO KODLARI GİZLİ)
   // ==========================================================================
+  const PIPELINE_SLOT_COUNT = 5;
   const PIPELINE_GATES = [
-    { id: "gate-1", order: 1, title: "Kod İnceleme", code: "A.14.2.7", iconName: "search" },
-    { id: "gate-2", order: 2, title: "Güvenlik Testi / Pentest", code: "A.14.2.8", iconName: "shield-check" },
-    { id: "gate-3", order: 3, title: "Kabul Testi / UAT", code: "A.14.2.9", iconName: "check-circle" }
+    { id: "gate-1", order: 1, isDecoy: false, title: "Güvenlik Gereksinimleri & NDA", code: "A.14.1.1 / A.13.2.4", iconName: "file-text" },
+    { id: "gate-2", order: 2, isDecoy: false, title: "Dış Kod İnceleme", code: "A.14.2.7", iconName: "search" },
+    { id: "gate-3", order: 3, isDecoy: false, title: "Zafiyet & Sızma Testi", code: "A.14.2.8", iconName: "shield-check" },
+    { id: "gate-4", order: 4, isDecoy: false, title: "Kullanıcı Kabul Testi (UAT)", code: "A.14.2.9", iconName: "check-circle" },
+    { id: "gate-5", order: 5, isDecoy: false, title: "Canlıya Geçiş Onayı", code: "A.12.1.2", iconName: "lock" },
+    { id: "decoy-direct", order: null, isDecoy: true, title: "Test Etmeden Direkt Yayınla", code: "İHLAL", iconName: "zap" },
+    { id: "decoy-prod-data", order: null, isDecoy: true, title: "Gerçek Müşteri Verisiyle Test", code: "İHLAL", iconName: "alert-triangle" }
   ];
 
   function mountPipelineOrderGame(container, meta, ctx) {
     clearNode(container);
-    const shuffledGates = seededShuffle(PIPELINE_GATES, `${ctx.seed}:pipeline`);
-    const slots = [null, null, null];
+    const shuffledGates = seededShuffle(PIPELINE_GATES, `${ctx.seed}:pipeline5`);
+    const slots = Array(PIPELINE_SLOT_COUNT).fill(null);
     let wrongAttempts = 0;
+    let solved = false;
     let locked = ctx.locked;
 
     const root = el("div", "mg-pipeline-wrap");
@@ -2387,15 +2393,15 @@
 
     const startNode = el("div", "pipe-stage-fixed stage-start");
     const startLabel = el("span", "stage-pill-label");
-    startLabel.appendChild(icon("package", 15));
+    startLabel.appendChild(icon("package", 14));
     startLabel.appendChild(el("span", "", "Dış Kod"));
     startNode.appendChild(startLabel);
     flowTrack.appendChild(startNode);
 
     const slotEls = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < PIPELINE_SLOT_COUNT; i++) {
       const arrowWrap = el("div", "pipeline-arrow");
-      arrowWrap.appendChild(icon("arrow-down", 14));
+      arrowWrap.appendChild(icon("arrow-down", 12));
       flowTrack.appendChild(arrowWrap);
 
       const slotBtn = el("button", "pipeline-slot");
@@ -2411,17 +2417,21 @@
     }
 
     const lastArrow = el("div", "pipeline-arrow");
-    lastArrow.appendChild(icon("arrow-down", 14));
+    lastArrow.appendChild(icon("arrow-down", 12));
     flowTrack.appendChild(lastArrow);
 
     const endNode = el("div", "pipe-stage-fixed stage-end");
     const endLabel = el("span", "stage-pill-label");
     endLabel.appendChild(el("span", "", "Canlıya Al"));
-    endLabel.appendChild(icon("rocket", 15));
+    endLabel.appendChild(icon("rocket", 14));
     endNode.appendChild(endLabel);
     flowTrack.appendChild(endNode);
 
     root.appendChild(flowTrack);
+
+    const trayHead = el("div", "server-tray-head");
+    trayHead.appendChild(el("span", "server-tray-title", "Adım Havuzu (Tuzakları dışarıda bırak, doğru 5 adımı sırala)"));
+    root.appendChild(trayHead);
 
     const tray = el("div", "pipeline-tray");
     root.appendChild(tray);
@@ -2451,15 +2461,19 @@
 
           const textWrap = el("div", "slot-text-wrap");
           const titleLine = el("span", "slot-title");
-          titleLine.appendChild(icon(slots[idx].iconName, 15));
+          titleLine.appendChild(icon(slots[idx].iconName, 14));
           titleLine.appendChild(el("span", "", slots[idx].title));
           textWrap.appendChild(titleLine);
-          textWrap.appendChild(el("span", "slot-code", slots[idx].code));
+
+          // ISO kodları seçim sırasında GİZLİ; yalnızca çözüm doğrulandığında gösterilir
+          if (solved) {
+            textWrap.appendChild(el("span", "slot-code", slots[idx].code));
+          }
           slotBtn.appendChild(textWrap);
 
           if (!locked) {
             const rm = el("span", "slot-remove-pill");
-            rm.appendChild(icon("x", 13));
+            rm.appendChild(icon("x", 12));
             slotBtn.appendChild(rm);
           }
         } else {
@@ -2468,7 +2482,7 @@
           }
           slotBtn.setAttribute("aria-label", `${idx + 1}. güvenlik kapısı yuvası boş`);
           slotBtn.appendChild(
-            el("span", "slot-empty", idx === nextEmptyIdx ? `${idx + 1}. Kapıyı seç` : `${idx + 1}. Güvenlik Kapısı`)
+            el("span", "slot-empty", idx === nextEmptyIdx ? `${idx + 1}. Adımı seç` : `${idx + 1}. Güvenlik Adımı`)
           );
         }
       });
@@ -2478,16 +2492,15 @@
         if (placedIds.has(gate.id)) return;
         const card = el("button", "pipeline-gate-card");
         card.type = "button";
-        card.disabled = locked;
+        card.disabled = locked || nextEmptyIdx === -1;
         const gIcon = el("span", "gate-icon");
-        gIcon.appendChild(icon(gate.iconName, 18));
+        gIcon.appendChild(icon(gate.iconName, 16));
         card.appendChild(gIcon);
 
+        // ISO kodu kartta GÖSTERİLMEZ — yalnızca adım başlığı
         const info = el("div", "gate-info");
         info.appendChild(el("strong", "", gate.title));
-        info.appendChild(el("small", "", gate.code));
         card.appendChild(info);
-        card.appendChild(el("span", "gate-add-badge", "+ Ekle"));
 
         card.addEventListener("click", () => {
           if (locked) return;
@@ -2509,15 +2522,19 @@
 
     verifyBtn.addEventListener("click", () => {
       if (locked || slots.includes(null)) return;
-      const isCorrect = slots[0].order === 1 && slots[1].order === 2 && slots[2].order === 3;
+      const placedDecoys = slots.filter((g) => g && g.isDecoy);
+      const isCorrect =
+        placedDecoys.length === 0 &&
+        slots.every((g, idx) => g && !g.isDecoy && g.order === idx + 1);
 
       if (isCorrect) {
         locked = true;
+        solved = true;
         renderPipeline();
         slotEls.forEach((s) => s.classList.add("slot-ok"));
         endNode.classList.add("live-ok");
         feedbackBox.className = "mg-toast toast-good";
-        feedbackBox.textContent = "Doğru sıra! Kod İnceleme → Pentest → Kabul Testi (UAT).";
+        feedbackBox.textContent = "Doğru 5 adım! A.14.1.1 → A.14.2.7 → A.14.2.8 → A.14.2.9 → A.12.1.2.";
         window.SoundEngine.playPuzzleSolve();
         verifyBtn.disabled = true;
 
@@ -2526,25 +2543,32 @@
           0,
           Math.min(meta.maxSpeedBonus, Math.round((remSec / meta.durationSec) * meta.maxSpeedBonus))
         );
-        const penalty = Math.min(100, wrongAttempts * 25);
+        const penalty = Math.min(125, wrongAttempts * 25);
         ctx.onComplete({
           success: true,
           basePoints: meta.basePoints,
           speedBonus,
           penalty,
-          correctHits: 3,
+          correctHits: 5,
           errorCount: wrongAttempts,
-          summary: "ISO 27001 yayın hattı sırası doğrulandı."
+          summary: "5 adımlı ISO 27001 güvenli yayın hattı tuzaklar elenerek doğrulandı."
         });
       } else {
         wrongAttempts += 1;
         slotEls.forEach((s, i) => {
-          s.classList.toggle("slot-wrong", slots[i].order !== i + 1);
-          s.classList.toggle("slot-ok", slots[i].order === i + 1);
+          const ok = slots[i] && !slots[i].isDecoy && slots[i].order === i + 1;
+          s.classList.toggle("slot-wrong", !ok);
+          s.classList.toggle("slot-ok", Boolean(ok));
         });
         window.SoundEngine.playBreach();
         feedbackBox.className = "mg-toast toast-bad";
-        feedbackBox.textContent = "Sıralama hatalı! Kod İnceleme → Güvenlik Testi → Kabul Testi (-25 Puan).";
+        if (placedDecoys.length > 0) {
+          feedbackBox.textContent =
+            "Güvenlik ihlali! Tuzak adım seçildi — çıkarıp doğru 5 adımı sırala (-25 Puan).";
+        } else {
+          feedbackBox.textContent =
+            "Sıralama hatalı! Kırmızı yuvalara dokunup adımları doğru sıraya al (-25 Puan).";
+        }
       }
     });
 
@@ -2560,8 +2584,9 @@
   }
 
   // ==========================================================================
-  //  5. HIZLI OLTALAMA AVCISI (PHISHING & MESSAGING DEFENSE — A.13.2.3)
+  //  5. HIZLI OLTALAMA AVCISI (ZORUNLU 5 sn OKUMA KİLİDİ — A.13.2.3)
   // ==========================================================================
+  const PHISH_READ_LOCK_MS = 5000;
   const PHISHING_CARDS = [
     {
       id: "ph-1",
@@ -2624,8 +2649,17 @@
     let localStreak = 0;
     let earnedPoints = 0;
     let locked = ctx.locked;
+    let readLocked = true;
+    let readIntervalId = null;
+    let readTimeoutId = null;
 
     const root = el("div", "mg-phish-wrap");
+
+    // 1 satırlık net kontrol başlığı
+    const checkHeader = el("div", "phish-check-banner");
+    checkHeader.appendChild(icon("eye", 15));
+    checkHeader.appendChild(el("span", "", "Gönderen adresi, linki ve veri talebini kontrol et!"));
+    root.appendChild(checkHeader);
 
     const flashNote = el("div", "mg-toast hidden");
     root.appendChild(flashNote);
@@ -2657,10 +2691,27 @@
     const msgBody = el("p", "phish-body");
     msgBodyBox.appendChild(msgBody);
 
+    // Zorunlu 5 saniyelik okuma geri sayım çubuğu
+    const readBar = el("div", "phish-read-bar");
+    const readHead = el("div", "phish-read-head");
+    const readLabelWrap = el("span", "phish-read-label");
+    readLabelWrap.appendChild(icon("clock", 13));
+    const readText = el("span", "", "Okuma Süresi: 5 sn");
+    readLabelWrap.appendChild(readText);
+    const readStatusTag = el("span", "phish-read-status", "Kilitli");
+    readHead.appendChild(readLabelWrap);
+    readHead.appendChild(readStatusTag);
+    const readTrack = el("div", "phish-read-track");
+    const readFill = el("div", "phish-read-fill");
+    readTrack.appendChild(readFill);
+    readBar.appendChild(readHead);
+    readBar.appendChild(readTrack);
+
     msgCard.appendChild(cardMetaBar);
     msgCard.appendChild(msgHeader);
     msgCard.appendChild(msgSubject);
     msgCard.appendChild(msgBodyBox);
+    msgCard.appendChild(readBar);
     root.appendChild(msgCard);
 
     const actions = el("div", "phish-actions");
@@ -2677,6 +2728,68 @@
     actions.appendChild(btnBlock);
     actions.appendChild(btnSafe);
     root.appendChild(actions);
+
+    function clearReadTimers() {
+      if (readIntervalId) {
+        clearInterval(readIntervalId);
+        readIntervalId = null;
+      }
+      if (readTimeoutId) {
+        clearTimeout(readTimeoutId);
+        readTimeoutId = null;
+      }
+    }
+
+    function syncActionButtons() {
+      const disabled = locked || readLocked || cardIdx >= cards.length;
+      btnBlock.disabled = disabled;
+      btnSafe.disabled = disabled;
+      actions.classList.toggle("is-read-locked", !locked && readLocked);
+    }
+
+    function startReadLock() {
+      clearReadTimers();
+      if (locked || cardIdx >= cards.length) {
+        readLocked = false;
+        syncActionButtons();
+        return;
+      }
+
+      readLocked = true;
+      syncActionButtons();
+      readBar.classList.remove("is-ready");
+      readText.textContent = "Okuma Süresi: 5 sn";
+      readStatusTag.textContent = "Kilitli";
+
+      // Pürüzsüz 5 sn ilerleme çubuğu animasyonunu sıfırla ve başlat
+      readFill.classList.remove("is-running");
+      readFill.style.transform = "scaleX(1)";
+      void readFill.offsetWidth;
+      readFill.classList.add("is-running");
+
+      const startedAt = Date.now();
+      readIntervalId = setInterval(() => {
+        if (locked) {
+          clearReadTimers();
+          return;
+        }
+        const remMs = Math.max(0, PHISH_READ_LOCK_MS - (Date.now() - startedAt));
+        const secLeft = Math.ceil(remMs / 1000);
+        if (secLeft > 0) {
+          readText.textContent = `Okuma Süresi: ${secLeft} sn`;
+        }
+      }, 120);
+
+      readTimeoutId = setTimeout(() => {
+        clearReadTimers();
+        if (locked) return;
+        readLocked = false;
+        readBar.classList.add("is-ready");
+        readText.textContent = "Okuma tamamlandı — Kararını ver";
+        readStatusTag.textContent = "Açık";
+        syncActionButtons();
+      }, PHISH_READ_LOCK_MS);
+    }
 
     function renderDots() {
       clearNode(dotsWrap);
@@ -2706,10 +2819,12 @@
       msgCard.classList.remove("phish-card-enter");
       void msgCard.offsetWidth;
       msgCard.classList.add("phish-card-enter");
+      startReadLock();
     }
 
     function decide(choseSafe) {
-      if (locked || cardIdx >= cards.length) return;
+      if (locked || readLocked || cardIdx >= cards.length) return;
+      clearReadTimers();
       const c = cards[cardIdx];
       const isRight = choseSafe === c.isSafe;
       outcomes.push(isRight);
@@ -2734,9 +2849,14 @@
 
       if (cardIdx >= cards.length) {
         locked = true;
+        readLocked = false;
+        clearReadTimers();
         renderDots();
-        btnSafe.disabled = true;
-        btnBlock.disabled = true;
+        syncActionButtons();
+        readBar.classList.add("is-ready");
+        readText.textContent = "Tüm mesajlar incelendi";
+        readStatusTag.textContent = "Bitti";
+
         const success = correctHits >= 3;
         const remSec = ctx.getRemainingSec();
         const speedBonus = success
@@ -2769,8 +2889,12 @@
     return {
       lock() {
         locked = true;
-        btnSafe.disabled = true;
-        btnBlock.disabled = true;
+        clearReadTimers();
+        syncActionButtons();
+      },
+      destroy() {
+        locked = true;
+        clearReadTimers();
       }
     };
   }
@@ -2802,6 +2926,9 @@
     OFFICE_HAZARDS,
     OFFICE_DECOYS,
     SERVER_ITEMS,
+    PIPELINE_GATES,
+    PIPELINE_SLOT_COUNT,
+    PHISH_READ_LOCK_MS,
     SCAM_POPUPS,
     SCAM_SCHEDULE_SEC
   };

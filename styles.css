@@ -3682,20 +3682,20 @@ a:focus-visible,
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: 3px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 12px;
+  padding: 10px 12px;
   box-shadow: var(--shadow-card);
 }
 
 .pipe-stage-fixed {
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
   align-self: center;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
@@ -3710,19 +3710,19 @@ a:focus-visible,
   display: grid;
   place-items: center;
   color: var(--text-muted);
-  padding: 1px 0;
+  padding: 0;
 }
 
 .pipeline-slot {
   width: 100%;
-  min-height: 46px;
-  padding: 7px 12px;
+  min-height: 40px;
+  padding: 5px 10px;
   border-radius: var(--radius-md);
   background: var(--bg-page);
   border: 1.5px dashed var(--border-strong);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
@@ -3742,13 +3742,13 @@ a:focus-visible,
 .pipeline-slot.slot-wrong { border-color: var(--red); border-bottom-color: var(--red-lip); background: var(--red-tint); animation: cardShake 0.4s ease; }
 
 .slot-num {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 800;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
@@ -3762,51 +3762,56 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-primary);
 }
-.slot-empty { flex: 1; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+.slot-empty { flex: 1; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
 .pipeline-slot.is-next .slot-empty { color: var(--primary-text); }
-.slot-code { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+.slot-code { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: var(--green-ink); flex-shrink: 0; }
 
 .slot-remove-pill {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 800;
   background: var(--red-tint);
   color: var(--red-ink);
   flex-shrink: 0;
 }
 
-.pipeline-tray { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.pipeline-tray {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
 
 .pipeline-gate-card {
   width: 100%;
-  min-height: 48px;
-  padding: 9px 13px;
+  min-height: 46px;
+  padding: 8px 10px;
   border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1.5px solid var(--border-strong);
   border-bottom: 3px solid var(--border-strong);
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   text-align: left;
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .pipeline-gate-card:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-tint); }
 .pipeline-gate-card:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1.5px; }
+.pipeline-gate-card:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .gate-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   color: var(--primary-text);
@@ -3814,29 +3819,32 @@ a:focus-visible,
   place-items: center;
   flex-shrink: 0;
 }
-.gate-info { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
-.gate-info strong { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
-.gate-info small { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+.gate-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.22; }
+.gate-info strong { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); }
 
-.gate-add-badge {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
+/* ============================================================================
+   MİNİ OYUN 5: HIZLI OLTALAMA AVCISI (ZORUNLU 5 sn OKUMA KİLİDİ)
+   ============================================================================ */
+.phish-check-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
   background: var(--primary-tint);
   border: 1px solid var(--primary-border);
   color: var(--primary-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
 }
 
-/* ============================================================================
-   MİNİ OYUN 5: HIZLI OLTALAMA AVCISI (PHISHING DEFENSE)
-   ============================================================================ */
 .phish-card {
-  padding: 16px;
+  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .phish-card-enter { animation: fadeSlideIn 0.2s ease; }
@@ -3865,7 +3873,7 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 11px 0;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -3894,12 +3902,98 @@ a:focus-visible,
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 14px;
+  padding: 13px;
 }
 
-.phish-body { font-size: 0.94rem; font-weight: 500; color: var(--text-primary); line-height: 1.52; }
+.phish-body { font-size: 0.92rem; font-weight: 500; color: var(--text-primary); line-height: 1.5; }
+
+/* Zorunlu 5 sn Okuma Geri Sayımı */
+.phish-read-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--amber-tint);
+  border: 1px solid var(--amber-border);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.phish-read-bar.is-ready {
+  background: var(--green-tint);
+  border-color: var(--green-border);
+}
+
+.phish-read-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phish-read-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--amber-ink);
+}
+
+.phish-read-bar.is-ready .phish-read-label {
+  color: var(--green-ink);
+}
+
+.phish-read-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+}
+
+.phish-read-bar.is-ready .phish-read-status {
+  border-color: var(--green-border);
+  color: var(--green-ink);
+}
+
+.phish-read-track {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.phish-read-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--amber);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.phish-read-fill.is-running {
+  animation: phishReadShrink 5s linear forwards;
+}
+
+.phish-read-bar.is-ready .phish-read-fill {
+  background: var(--green);
+  transform: scaleX(0);
+}
+
+@keyframes phishReadShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
 
 .phish-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phish-actions.is-read-locked .phish-btn { opacity: 0.42; filter: grayscale(0.25); }
 
 .phish-btn {
   min-height: 60px;
@@ -3967,9 +4061,14 @@ a:focus-visible,
   .fiber-center-tag { font-size: 0.62rem; }
   .server-item-btn { min-height: 46px; padding: 7px 9px; font-size: 0.76rem; gap: 6px; }
 
-  .pipeline-flow-track { padding: 10px; gap: 3px; }
-  .pipeline-slot { min-height: 44px; padding: 6px 10px; }
-  .pipeline-gate-card { min-height: 44px; padding: 8px 11px; }
+  .pipeline-flow-track { padding: 8px 10px; gap: 2px; }
+  .pipeline-slot { min-height: 38px; padding: 5px 8px; }
+  .slot-title { font-size: 0.76rem; }
+  .pipeline-tray { gap: 6px; }
+  .pipeline-gate-card { min-height: 44px; padding: 7px 8px; gap: 6px; }
+  .gate-icon { width: 26px; height: 26px; }
+  .gate-info strong { font-size: 0.74rem; }
+  .phish-check-banner { font-size: 0.76rem; padding: 7px 10px; }
 
   .podium-grid { grid-template-columns: 1fr; gap: 10px; }
   .podium-card.rank-1, .podium-card.rank-2, .podium-card.rank-3 { min-height: auto; padding: 18px 16px; }
