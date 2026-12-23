@@ -95,6 +95,28 @@
       this.tone(urgent ? 920 : 680, 0.045, "sine", urgent ? 0.08 : 0.04);
     }
 
+    playRotate() {
+      this.tone(420, 0.055, "triangle", 0.08, 0, 560);
+    }
+
+    playSpotFound() {
+      this.tone(660, 0.09, "triangle", 0.11, 0);
+      this.tone(990, 0.14, "sine", 0.12, 0.07);
+    }
+
+    playAlarm() {
+      this.tone(740, 0.14, "sawtooth", 0.1, 0, 520);
+      this.tone(740, 0.14, "sawtooth", 0.1, 0.18, 520);
+      this.tone(520, 0.22, "sawtooth", 0.11, 0.36, 360);
+    }
+
+    playPuzzleSolve() {
+      this.tone(523.25, 0.1, "triangle", 0.11, 0);
+      this.tone(659.25, 0.1, "triangle", 0.11, 0.08);
+      this.tone(783.99, 0.12, "triangle", 0.12, 0.16);
+      this.tone(1046.5, 0.28, "sine", 0.14, 0.25);
+    }
+
     playFinish(isSuccess) {
       if (isSuccess) {
         this.tone(523.25, 0.12, "triangle", 0.12, 0);

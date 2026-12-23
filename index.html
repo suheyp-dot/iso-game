@@ -209,12 +209,12 @@
             <strong id="waiting-joined-count">1</strong>
           </div>
           <div class="waiting-stat-box">
-            <span class="waiting-stat-label">Toplam Vaka</span>
-            <strong>12</strong>
+            <span class="waiting-stat-label">Oyun Modu</span>
+            <strong id="waiting-mode-text">Hibrit</strong>
           </div>
           <div class="waiting-stat-box">
-            <span class="waiting-stat-label">Durum</span>
-            <strong class="text-emerald">Hazır ✓</strong>
+            <span class="waiting-stat-label">Toplam Aşama</span>
+            <strong id="waiting-total-rounds">12</strong>
           </div>
         </div>
 
@@ -338,6 +338,9 @@
 
         <!-- 4 Seçenekli Çoktan Seçmeli Karar Listesi (A, B, C, D) -->
         <div id="options-grid" class="options-grid" role="group" aria-label="Karar seçenekleri"></div>
+
+        <!-- Etkileşimli Görsel Mini Oyun Alanı -->
+        <div id="minigame-stage" class="minigame-stage hidden" aria-label="Etkileşimli mini oyun"></div>
       </div>
     </section>
 
@@ -455,6 +458,7 @@
               <span class="room-code-label">AKTİF ODA KODU</span>
               <div class="room-code-row">
                 <strong id="admin-room-code" class="room-code-big">ISO-482</strong>
+                <span id="admin-room-mode-pill" class="room-mode-pill">📝 Sadece Sorular</span>
                 <span id="admin-room-status-pill" class="room-state-pill state-waiting">
                   🟡 Lobi (Açık)
                 </span>
@@ -659,6 +663,54 @@
     </div>
   </div>
 
+  <!-- Oyun Modu Seçim Modalı (Yeni Oda Oluştur) -->
+  <div id="mode-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mode-modal-title">
+    <div class="modal-card modal-wide glass-card">
+      <div class="modal-header">
+        <h3 id="mode-modal-title">🎮 Oda Oyun Modunu Seçin</h3>
+        <button type="button" id="btn-close-mode" class="modal-close" aria-label="Kapat">✕</button>
+      </div>
+      <p class="modal-desc">
+        Sınıf oturumu için bir oyun modu seçin. Oda kodu ve QR kod otomatik oluşturulacaktır.
+      </p>
+
+      <div class="mode-cards-grid">
+        <button type="button" class="mode-choice-card" data-mode="quiz">
+          <span class="mode-choice-icon">📝</span>
+          <div class="mode-choice-body">
+            <div class="mode-choice-top">
+              <strong>Sadece Sorular</strong>
+              <span class="mode-tag">12 Vaka</span>
+            </div>
+            <p>Klasik 4 seçenekli ISO 27001 senaryoları (Kolay → Orta → Zor).</p>
+          </div>
+        </button>
+
+        <button type="button" class="mode-choice-card" data-mode="games">
+          <span class="mode-choice-icon">🕹️</span>
+          <div class="mode-choice-body">
+            <div class="mode-choice-top">
+              <strong>Sadece Etkileşimli Oyunlar</strong>
+              <span class="mode-tag tag-cyan">5 Mini Oyun</span>
+            </div>
+            <p>Ağ Şifreleme Yapbozu, Ofis Risk Avı, Sunucu Mimarisi, Yayın Hattı ve Oltalama Savunması.</p>
+          </div>
+        </button>
+
+        <button type="button" class="mode-choice-card mode-featured" data-mode="hybrid">
+          <span class="mode-choice-icon">⚡</span>
+          <div class="mode-choice-body">
+            <div class="mode-choice-top">
+              <strong>Hibrit Mod (Sorular + Oyunlar)</strong>
+              <span class="mode-tag tag-gold">Önerilen • 17 Aşama</span>
+            </div>
+            <p>Her 2 ISO 27001 sorusunun ardından 1 etkileşimli görsel mini oyun gelir!</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase Realtime Database CDN (Compat SDK — npm build gerektirmez) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -670,6 +722,7 @@
   <script src="config.js"></script>
   <script src="security.js"></script>
   <script src="scenarios.js"></script>
+  <script src="minigames.js"></script>
   <script src="audio.js"></script>
   <script src="storage.js"></script>
   <script src="app.js"></script>

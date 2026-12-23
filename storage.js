@@ -46,12 +46,38 @@
     return arr;
   }
 
-  function buildSharedQuestionOrder() {
-    const all = window.GAME_SCENARIOS || [];
-    const easy = all.filter((s) => s.difficulty === "easy").map((s) => s.id);
-    const medium = all.filter((s) => s.difficulty === "medium").map((s) => s.id);
-    const hard = all.filter((s) => s.difficulty === "hard").map((s) => s.id);
-    return [...fisherYates(easy), ...fisherYates(medium), ...fisherYates(hard)];
+  function buildSharedQuestionOrder(mode = "quiz") {
+    const allQuiz = window.GAME_SCENARIOS || [];
+    const easy = fisherYates(allQuiz.filter((s) => s.difficulty === "easy").map((s) => s.id));
+    const medium = fisherYates(allQuiz.filter((s) => s.difficulty === "medium").map((s) => s.id));
+    const hard = fisherYates(allQuiz.filter((s) => s.difficulty === "hard").map((s) => s.id));
+    const quizSeq = [...easy, ...medium, ...hard];
+
+    const miniIds = (window.MINI_GAMES || []).map((m) => m.id);
+
+    if (mode === "games") {
+      return [...miniIds];
+    }
+
+    if (mode === "hybrid") {
+      // Her 2 çoktan seçmeli vakadan sonra 1 etkileşimli mini oyun (12 soru + 5 oyun = 17 aşama)
+      const hybridSeq = [];
+      let mgIdx = 0;
+      for (let i = 0; i < quizSeq.length; i++) {
+        hybridSeq.push(quizSeq[i]);
+        if ((i + 1) % 2 === 0 && mgIdx < miniIds.length) {
+          hybridSeq.push(miniIds[mgIdx]);
+          mgIdx += 1;
+        }
+      }
+      while (mgIdx < miniIds.length) {
+        hybridSeq.push(miniIds[mgIdx]);
+        mgIdx += 1;
+      }
+      return hybridSeq;
+    }
+
+    return quizSeq;
   }
 
   function normalizeRoomCode(rawCode) {
@@ -229,7 +255,8 @@
     }
 
     // ---------- Oda Yaşam Döngüsü (/rooms/{roomCode}) ----------
-    async createRoom() {
+    async createRoom(rawMode = "quiz") {
+      const mode = rawMode === "games" || rawMode === "hybrid" ? rawMode : "quiz";
       let code = generateRoomCode();
       for (let attempt = 0; attempt < 8; attempt++) {
         const existing = await this.getRoom(code);
@@ -237,14 +264,16 @@
         code = generateRoomCode();
       }
 
+      const order = buildSharedQuestionOrder(mode);
       const roomPayload = {
         roomCode: code,
+        mode,
         status: "lobby",
         currentQuestion: -1,
         questionState: "idle",
         questionStartedAt: null,
         questionDurationSec: 45,
-        questionOrder: buildSharedQuestionOrder(),
+        questionOrder: order,
         createdAt: Date.now(),
         finishedAt: null,
         players: {}

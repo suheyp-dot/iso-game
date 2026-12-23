@@ -3010,6 +3010,686 @@ button {
   flex-shrink: 0;
 }
 
+/* ============================================================================
+   6. OYUN MODU SEÇİCİ & 5 ETKİLEŞİMLİ MİNİ OYUN (FLEXBOX & CSS GRID)
+   ============================================================================ */
+.room-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(6, 182, 212, 0.16);
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  color: var(--cyan-bright);
+  white-space: nowrap;
+}
+
+.modal-wide {
+  max-width: 520px;
+}
+
+.mode-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.mode-choice-card {
+  width: 100%;
+  padding: 14px 15px;
+  border-radius: 15px;
+  background: rgba(6, 13, 31, 0.78);
+  border: 1.5px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mode-choice-card:hover {
+  border-color: var(--cyan-bright);
+  background: rgba(15, 27, 54, 0.95);
+  box-shadow: 0 10px 26px rgba(6, 182, 212, 0.2);
+  transform: translateY(-1px);
+}
+
+.mode-choice-card.mode-featured {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(6, 182, 212, 0.12));
+}
+
+.mode-choice-icon {
+  font-size: 1.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mode-choice-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mode-choice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mode-choice-top strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: #fff;
+}
+
+.mode-choice-body p {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.mode-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+.mode-tag.tag-cyan {
+  background: rgba(6, 182, 212, 0.2);
+  color: var(--cyan-bright);
+}
+
+.mode-tag.tag-gold {
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--gold-bright);
+}
+
+/* Ortak Mini Oyun Alanı */
+.minigame-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-pipe-wrap,
+.mg-office-wrap,
+.mg-server-wrap,
+.mg-pipeline-wrap,
+.mg-phish-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mg-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(15, 27, 54, 0.88);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.mg-chip-cyan {
+  color: var(--cyan-bright);
+  border-color: rgba(34, 211, 238, 0.42);
+  background: rgba(6, 182, 212, 0.14);
+}
+
+.mg-chip-emerald {
+  color: var(--emerald-bright);
+  border-color: rgba(52, 211, 153, 0.52);
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.mg-chip-coral {
+  color: var(--coral-bright);
+  border-color: rgba(251, 113, 133, 0.52);
+  background: rgba(244, 63, 94, 0.16);
+}
+
+.mg-chip-gold {
+  color: var(--gold-bright);
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.mg-toast {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.38;
+  animation: fadeSlideIn 0.2s ease;
+}
+
+.mg-toast.toast-good {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #d1fae5;
+}
+
+.mg-toast.toast-bad {
+  background: rgba(244, 63, 94, 0.2);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  color: #ffe4e6;
+}
+
+.mg-helper-text {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.mg-test-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+/* ----- 1. Ağ Şifreleme Yapbozu (3x3 Pipe Puzzle) ----- */
+.pipe-board-frame {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pipe-io-row {
+  width: 100%;
+  max-width: 312px;
+  display: flex;
+  align-items: center;
+}
+
+.pipe-io-top {
+  justify-content: flex-start;
+}
+
+.pipe-io-bottom {
+  justify-content: flex-end;
+}
+
+.pipe-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  transition: all 0.25s ease;
+}
+
+.pipe-endpoint.active {
+  border-color: var(--emerald-bright);
+  background: rgba(16, 185, 129, 0.2);
+  color: #ecfdf5;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.38);
+}
+
+.pipe-ep-arrow {
+  font-family: var(--font-mono);
+  color: var(--cyan-bright);
+}
+
+.pipe-grid {
+  width: 100%;
+  max-width: 312px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pipe-tile-btn {
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  background: rgba(6, 13, 31, 0.92);
+  border: 2px solid rgba(148, 163, 184, 0.22);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.pipe-tile-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.pipe-tile-btn.energized {
+  border-color: rgba(52, 211, 153, 0.8);
+  background: rgba(6, 56, 44, 0.42);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.32);
+}
+
+.pipe-tile-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ----- 2. Ofisteki Güvenlik Açıklarını Bul (SVG Desk Scene) ----- */
+.office-scene-frame {
+  width: 100%;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid var(--border-subtle);
+  background: #0a152e;
+  box-shadow: var(--shadow-card);
+}
+
+.office-scene-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.office-hotspot {
+  cursor: pointer;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.office-hotspot:hover {
+  filter: brightness(1.12);
+}
+
+.office-hotspot.secured {
+  cursor: default;
+}
+
+.office-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.office-check-pill {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(15, 27, 54, 0.8);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.office-check-pill.done {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: var(--emerald-bright);
+}
+
+/* ----- 3. Sunucu Odası & Yedekleme Mimarisi ----- */
+.server-items-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(6, 13, 31, 0.72);
+  border: 1px dashed rgba(148, 163, 184, 0.3);
+  min-height: 54px;
+}
+
+.server-item-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(20, 39, 76, 0.92);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.server-item-btn.selected {
+  border-color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.24);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+  transform: scale(1.03);
+}
+
+.server-zones-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 520px) {
+  .server-zones-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.server-zone-card {
+  padding: 13px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 2px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.server-zone-card.awaiting-drop {
+  border-color: var(--cyan-bright);
+  border-style: dashed;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.22);
+}
+
+.server-zone-card.fire-alert {
+  border-color: var(--coral);
+  background: rgba(66, 12, 28, 0.85);
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.45);
+  animation: cardShake 0.48s ease;
+}
+
+.server-zone-card.zone-safe {
+  border-color: var(--emerald-bright);
+  background: rgba(6, 56, 44, 0.72);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+}
+
+.zone-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zone-icon {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+
+.zone-titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.zone-titles strong {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: #fff;
+}
+
+.zone-titles small {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.zone-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 44px;
+  align-items: center;
+}
+
+.zone-placeholder,
+.tray-done-msg {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* ----- 4. Güvenli Yayın Hattı (Release Pipeline Order) ----- */
+.pipeline-flow-track {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.pipe-stage-fixed {
+  padding: 9px 14px;
+  border-radius: 12px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: rgba(30, 41, 59, 0.82);
+  border: 1px solid var(--border-subtle);
+  color: #cbd5e1;
+}
+
+.pipe-stage-fixed.stage-end.live-ok {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: var(--emerald-bright);
+  color: #ecfdf5;
+}
+
+.pipeline-arrow {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--cyan-bright);
+  line-height: 1;
+}
+
+.pipeline-slot {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: rgba(6, 13, 31, 0.84);
+  border: 1.5px dashed rgba(148, 163, 184, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.pipeline-slot.filled {
+  border-style: solid;
+  border-color: rgba(34, 211, 238, 0.65);
+  background: rgba(15, 27, 54, 0.92);
+}
+
+.pipeline-slot.slot-ok {
+  border-color: var(--emerald-bright);
+  background: rgba(16, 185, 129, 0.2);
+}
+
+.pipeline-slot.slot-wrong {
+  border-color: var(--coral);
+  background: rgba(244, 63, 94, 0.2);
+  animation: cardShake 0.4s ease;
+}
+
+.slot-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(6, 182, 212, 0.2);
+  color: var(--cyan-bright);
+  flex-shrink: 0;
+}
+
+.slot-title {
+  flex: 1;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.slot-empty {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.slot-code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.pipeline-tray {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.pipeline-gate-card {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: rgba(20, 39, 76, 0.88);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+
+.pipeline-gate-card:hover {
+  border-color: var(--cyan-bright);
+  transform: translateY(-1px);
+}
+
+.gate-icon {
+  font-size: 1.35rem;
+}
+
+.gate-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.gate-info strong {
+  font-size: 0.88rem;
+  color: #fff;
+}
+
+.gate-info small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cyan-bright);
+}
+
+/* ----- 5. Hızlı Oltalama Avcısı (Rapid Phishing Defense) ----- */
+.phish-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phish-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.phish-channel {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--cyan-bright);
+}
+
+.phish-sender {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--gold-bright);
+  word-break: break-all;
+}
+
+.phish-body {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.48;
+}
+
+.phish-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.phish-btn {
+  min-height: 58px;
+  border-radius: 15px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  transition: transform 0.14s ease, box-shadow 0.2s ease;
+}
+
+.phish-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.phish-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.phish-btn-safe {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.18));
+  border: 2px solid rgba(52, 211, 153, 0.7);
+  color: #ecfdf5;
+}
+
+.phish-btn-block {
+  background: linear-gradient(145deg, rgba(244, 63, 94, 0.26), rgba(190, 18, 60, 0.18));
+  border: 2px solid rgba(251, 113, 133, 0.72);
+  color: #fff1f2;
+}
+
 /* ---------- Mobil İnce Ayarlar ---------- */
 @media (max-width: 640px) {
   .podium-grid {

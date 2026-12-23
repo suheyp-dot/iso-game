@@ -16,7 +16,8 @@
 - `config.js` — `firebaseConfig`, `adminPinHash` (SHA-256), GitHub Pages QR taban URL'si ve 45/55/65 sn zorluk ayarları
 - `security.js` — Web Crypto API `SHA-256` doğrulama ve sıkı girdi temizleme yardımcıları
 - `scenarios.js` — Yalnızca belirlenen 10 ISO 27001 kontrolünü kapsayan 12 vaka (4 Kolay, 4 Orta, 4 Zor, yalnızca `answerHash`)
-- `storage.js` — `/rooms/{roomCode}` Kahoot durum makinesi (`lobby` → `playing [answering/reveal]` → `finished`) + `localStorage` yerel test modu
+- `minigames.js` — 5 mobil öncelikli, dokunmatik inline-SVG mini oyun (Ağ Yapbozu, Ofis Risk Avı, Sunucu & Yedekleme, Yayın Hattı, Oltalama Avcısı)
+- `storage.js` — `/rooms/{roomCode}` Kahoot durum makinesi (`mode: quiz | games | hybrid`, `lobby` → `playing` → `finished`) + `localStorage` yerel test modu
 - `audio.js` — Web Audio API ses efektleri
 - `app.js` — Senkronize sınıf oyun motoru ve sıfır `innerHTML` projeksiyon/telefon arayüzü
 - `styles.css` — Flexbox/Grid tabanlı koyu siber güvenlik arayüzü
