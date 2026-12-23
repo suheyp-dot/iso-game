@@ -821,7 +821,9 @@
     dom.difficultyBadge.textContent = `${tier.badgeText} • +${tier.basePoints} Puan`;
     dom.scenarioText.textContent = scenario.scenario;
 
-    dom.scenarioCard.classList.remove("shake-breach");
+    dom.scenarioCard.classList.remove("shake-breach", "is-minigame-card");
+    dom.scenarioCard.parentElement.classList.remove("is-minigame-stage-wrap");
+    if (views.game) views.game.classList.remove("mode-minigame");
     dom.playerLockedBar.classList.add("hidden");
     dom.playerRevealCard.classList.add("hidden");
     dom.scoreDelta.classList.add("hidden");
@@ -852,11 +854,14 @@
 
     dom.scenarioIcon.textContent = mg.icon;
     dom.scenarioDept.textContent = `${mg.department} • ${mg.controlCode}`;
-    dom.difficultyBadge.className = "difficulty-badge diff-easy";
+    dom.difficultyBadge.className = "difficulty-badge diff-minigame";
     dom.difficultyBadge.textContent = `MİNİ OYUN • +${mg.basePoints} Puan`;
-    dom.scenarioText.textContent = `${mg.title}: ${mg.brief}`;
+    dom.scenarioText.textContent = mg.title;
 
     dom.scenarioCard.classList.remove("shake-breach");
+    dom.scenarioCard.classList.add("is-minigame-card");
+    dom.scenarioCard.parentElement.classList.add("is-minigame-stage-wrap");
+    if (views.game) views.game.classList.add("mode-minigame");
     dom.playerLockedBar.classList.toggle("hidden", !alreadyLocked);
     dom.playerRevealCard.classList.add("hidden");
     dom.scoreDelta.classList.add("hidden");
