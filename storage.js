@@ -94,6 +94,19 @@
     return String(raw || "").replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ0-9 ]+/g, "").trim().slice(0, 25);
   }
 
+  const VALID_COMPANIES = new Set(["finans", "teknoloji", "eticaret", "saglik"]);
+  const VALID_AVATARS = new Set(["avatar-sentinel", "avatar-analyst", "avatar-guardian", "avatar-auditor"]);
+
+  function sanitizeCompanyKey(raw) {
+    const key = String(raw || "").toLowerCase().trim();
+    return VALID_COMPANIES.has(key) ? key : "teknoloji";
+  }
+
+  function sanitizeAvatarKey(raw) {
+    const key = String(raw || "").toLowerCase().trim();
+    return VALID_AVATARS.has(key) ? key : "avatar-sentinel";
+  }
+
   function generateRoomCode() {
     const num = Math.floor(100 + Math.random() * 900);
     return `ISO-${num}`;
@@ -399,7 +412,7 @@
       return patch;
     }
 
-    async joinRoom(rawCode, { playerId, playerName, companyName }) {
+    async joinRoom(rawCode, { playerId, playerName, companyName, company, avatar }) {
       const code = normalizeRoomCode(rawCode);
       const room = await this.getRoom(code);
 
@@ -434,12 +447,14 @@
       }
 
       const safePlayer = sanitizeName(playerName);
-      const safeCompany = sanitizeName(companyName);
-      if (safePlayer.length < 2 || safeCompany.length < 2) {
+      const safeCompanyKey = sanitizeCompanyKey(company);
+      const safeAvatarKey = sanitizeAvatarKey(avatar);
+      const safeCompany = sanitizeName(companyName) || "Teknoloji";
+      if (safePlayer.length < 2) {
         return {
           ok: false,
           reason: "invalid_input",
-          message: "Ad Soyad ve Şirket Adı yalnızca harf, rakam ve boşluk içerebilir (2–25 karakter)."
+          message: "Ad Soyad yalnızca harf, rakam ve boşluk içerebilir (2–25 karakter)."
         };
       }
 
@@ -449,6 +464,8 @@
         playerId: pid,
         playerName: safePlayer,
         companyName: safeCompany,
+        company: safeCompanyKey,
+        avatar: safeAvatarKey,
         joinedAt: Date.now(),
         score: startScore,
         streak: 0,
@@ -517,7 +534,9 @@
         demo_p1: {
           playerId: "demo_p1",
           playerName: "Elif Yilmaz",
-          companyName: "KalkanTech",
+          companyName: "Teknoloji",
+          company: "teknoloji",
+          avatar: "avatar-sentinel",
           joinedAt: Date.now() - 30000,
           score: 500,
           streak: 0,
@@ -533,7 +552,9 @@
         demo_p2: {
           playerId: "demo_p2",
           playerName: "Burak Kaya",
-          companyName: "Anadolu FinTech",
+          companyName: "Finans",
+          company: "finans",
+          avatar: "avatar-analyst",
           joinedAt: Date.now() - 22000,
           score: 500,
           streak: 0,
@@ -549,7 +570,9 @@
         demo_p3: {
           playerId: "demo_p3",
           playerName: "Deniz Arslan",
-          companyName: "Marmara Bulut",
+          companyName: "Sağlık",
+          company: "saglik",
+          avatar: "avatar-guardian",
           joinedAt: Date.now() - 15000,
           score: 500,
           streak: 0,
@@ -580,7 +603,7 @@
       }
     }
 
-    saveRoomSession(rawCode, { playerId, playerName, companyName }) {
+    saveRoomSession(rawCode, { playerId, playerName, companyName, company, avatar }) {
       const code = normalizeRoomCode(rawCode);
       if (!code || !playerId) return;
       try {
@@ -589,7 +612,9 @@
           roomCode: code,
           playerId,
           playerName: sanitizeName(playerName),
-          companyName: sanitizeName(companyName),
+          companyName: sanitizeName(companyName) || "Teknoloji",
+          company: sanitizeCompanyKey(company),
+          avatar: sanitizeAvatarKey(avatar),
           savedAt: Date.now()
         };
         localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(all));

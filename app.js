@@ -17,6 +17,7 @@
   const TIMER_CIRCUMFERENCE = 2 * Math.PI * 27;
   const HOST_ROOM_KEY = "iso27001_kahoot_host_room_v2";
   const HOST_AUTH_KEY = "iso27001_kahoot_host_auth_v2";
+  const THEME_STORAGE_KEY = "iso27001_theme";
 
   const MODE_META = {
     quiz: { badge: "Sadece Sorular", short: "Sorular" },
@@ -40,6 +41,8 @@
     brandHomeLink: document.getElementById("brand-home-link"),
     topbarConnPill: document.getElementById("topbar-conn-pill"),
     topbarConnText: document.getElementById("topbar-conn-text"),
+    btnThemeToggle: document.getElementById("btn-theme-toggle"),
+    themeIcon: document.getElementById("theme-icon"),
     btnSoundToggle: document.getElementById("btn-sound-toggle"),
     soundIcon: document.getElementById("sound-icon"),
     btnNavLeaderboard: document.getElementById("btn-nav-leaderboard"),
@@ -53,12 +56,16 @@
     inputRoomCode: document.getElementById("input-room-code"),
     inputPlayerName: document.getElementById("input-player-name"),
     inputCompanyName: document.getElementById("input-company-name"),
+    companyPicker: document.getElementById("company-picker"),
+    avatarPicker: document.getElementById("avatar-picker"),
     formError: document.getElementById("form-error"),
     btnStartGame: document.getElementById("btn-start-game"),
 
     // Waiting Room
     waitingRoomCode: document.getElementById("waiting-room-code"),
+    waitingAvatarSlot: document.getElementById("waiting-avatar-slot"),
     waitingPlayerIdentity: document.getElementById("waiting-player-identity"),
+    waitingCompanySlot: document.getElementById("waiting-company-slot"),
     waitingJoinedCount: document.getElementById("waiting-joined-count"),
     waitingModeText: document.getElementById("waiting-mode-text"),
     waitingTotalRounds: document.getElementById("waiting-total-rounds"),
@@ -94,6 +101,9 @@
     revealTitle: document.getElementById("reveal-title"),
     revealPoints: document.getElementById("reveal-points"),
     revealShieldPill: document.getElementById("reveal-shield-pill"),
+    revealStatCorrect: document.getElementById("reveal-stat-correct"),
+    revealStatWrong: document.getElementById("reveal-stat-wrong"),
+    revealStatSpeed: document.getElementById("reveal-stat-speed"),
     revealControl: document.getElementById("reveal-control"),
     revealExplanation: document.getElementById("reveal-explanation"),
     optionsGrid: document.getElementById("options-grid"),
@@ -189,7 +199,10 @@
     roomCode: "",
     playerId: "",
     playerName: "",
-    companyName: "",
+    companyName: "Teknoloji",
+    selectedCompany: "teknoloji",
+    selectedCompanyLabel: "Teknoloji",
+    selectedAvatar: "avatar-sentinel",
     playerRoomData: null,
     playerRoomUnsub: null,
     renderedQuestionKey: "",
@@ -248,6 +261,108 @@
     clearChildren(container);
     container.appendChild(makeIcon(iconName, size));
     container.appendChild(createEl("span", "", text));
+  }
+
+  function getCompanyPreset(player) {
+    const presets = (window.IconSystem && window.IconSystem.COMPANY_PRESETS) || {};
+    const key = player && player.company ? String(player.company).toLowerCase() : "";
+    if (key && presets[key]) return presets[key];
+    const rawName = (player && player.companyName ? String(player.companyName) : "").toLowerCase();
+    if (rawName.includes("finans") || rawName.includes("bank")) return presets.finans || { id: "finans", label: "Finans", icon: "landmark" };
+    if (rawName.includes("ticaret") || rawName.includes("pazar")) return presets.eticaret || { id: "eticaret", label: "E-Ticaret", icon: "shopping-bag" };
+    if (rawName.includes("sağlık") || rawName.includes("saglik") || rawName.includes("med")) return presets.saglik || { id: "saglik", label: "Sağlık", icon: "heart-pulse" };
+    return presets.teknoloji || { id: "teknoloji", label: "Teknoloji", icon: "cpu" };
+  }
+
+  function getAvatarPreset(player) {
+    const presets = (window.IconSystem && window.IconSystem.AVATAR_PRESETS) || {};
+    const key = player && player.avatar ? String(player.avatar).toLowerCase() : "";
+    if (key && presets[key]) return presets[key];
+    return presets["avatar-sentinel"] || { id: "avatar-sentinel", label: "Kalkan", icon: "avatar-sentinel" };
+  }
+
+  function createAvatarMini(player, size = 15) {
+    const av = getAvatarPreset(player);
+    const wrap = createEl("span", "player-avatar-mini");
+    wrap.title = `Müfettiş: ${av.label}`;
+    wrap.appendChild(makeIcon(av.icon, size));
+    return wrap;
+  }
+
+  function createCompanyMini(player, size = 13) {
+    const co = getCompanyPreset(player);
+    const wrap = createEl("span", "player-company-mini");
+    wrap.title = `Sektör: ${co.label}`;
+    wrap.appendChild(makeIcon(co.icon, size));
+    return wrap;
+  }
+
+  function applyTheme(mode, persist = false) {
+    const isLight = mode === "light";
+    if (isLight) {
+      document.documentElement.setAttribute("data-theme", "light");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", isLight ? "#F8FAFC" : "#0B1120");
+    }
+    if (dom.themeIcon) {
+      setSlotIcon(dom.themeIcon, isLight ? "moon" : "sun", 18);
+    }
+    if (dom.btnThemeToggle) {
+      dom.btnThemeToggle.setAttribute("aria-pressed", String(isLight));
+      dom.btnThemeToggle.title = isLight ? "Karanlık temaya geç" : "Aydınlık temaya geç";
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isLight ? "light" : "dark");
+      } catch (_) {}
+    }
+  }
+
+  function initTheme() {
+    let saved = "dark";
+    try {
+      if (localStorage.getItem(THEME_STORAGE_KEY) === "light") saved = "light";
+    } catch (_) {}
+    applyTheme(saved, false);
+  }
+
+  function toggleTheme() {
+    const isCurrentlyLight = document.documentElement.getAttribute("data-theme") === "light";
+    applyTheme(isCurrentlyLight ? "dark" : "light", true);
+  }
+
+  function selectCompanyTile(companyKey, labelText) {
+    const presets = (window.IconSystem && window.IconSystem.COMPANY_PRESETS) || {};
+    const preset = presets[companyKey] || presets.teknoloji || { id: "teknoloji", label: "Teknoloji" };
+    state.selectedCompany = preset.id;
+    state.selectedCompanyLabel = labelText || preset.label;
+    if (dom.inputCompanyName) {
+      dom.inputCompanyName.value = state.selectedCompanyLabel;
+    }
+    if (dom.companyPicker) {
+      dom.companyPicker.querySelectorAll(".picker-tile").forEach((btn) => {
+        const active = btn.getAttribute("data-company") === state.selectedCompany;
+        btn.classList.toggle("is-selected", active);
+        btn.setAttribute("aria-checked", String(active));
+      });
+    }
+  }
+
+  function selectAvatarTile(avatarKey) {
+    const presets = (window.IconSystem && window.IconSystem.AVATAR_PRESETS) || {};
+    const preset = presets[avatarKey] || presets["avatar-sentinel"] || { id: "avatar-sentinel" };
+    state.selectedAvatar = preset.id;
+    if (dom.avatarPicker) {
+      dom.avatarPicker.querySelectorAll(".picker-tile").forEach((btn) => {
+        const active = btn.getAttribute("data-avatar") === state.selectedAvatar;
+        btn.classList.toggle("is-selected", active);
+        btn.setAttribute("aria-checked", String(active));
+      });
+    }
   }
 
   function seededShuffle(items, seedStr) {
@@ -637,7 +752,10 @@
       state.roomCode = code;
       state.playerId = savedSession.playerId;
       state.playerName = existingPlayer.playerName;
-      state.companyName = existingPlayer.companyName;
+      state.companyName = existingPlayer.companyName || "Teknoloji";
+      state.selectedCompany = existingPlayer.company || getCompanyPreset(existingPlayer).id;
+      state.selectedCompanyLabel = state.companyName;
+      state.selectedAvatar = existingPlayer.avatar || getAvatarPreset(existingPlayer).id;
       state.renderedQuestionKey = "";
       state.finishedEffectPlayed = false;
       subscribePlayerToRoom(code);
@@ -661,11 +779,14 @@
 
     const code = SEC.sanitizeRoomCode(dom.inputRoomCode.value);
     const cleanPlayer = SEC.sanitizeDisplayName(dom.inputPlayerName.value, 25);
-    const cleanCompany = SEC.sanitizeDisplayName(dom.inputCompanyName.value, 25);
+    const fallbackCompany = state.selectedCompanyLabel || "Teknoloji";
+    const cleanCompany =
+      SEC.sanitizeDisplayName((dom.inputCompanyName && dom.inputCompanyName.value) || fallbackCompany, 25) ||
+      fallbackCompany;
 
     dom.inputRoomCode.value = code;
     dom.inputPlayerName.value = cleanPlayer;
-    dom.inputCompanyName.value = cleanCompany;
+    if (dom.inputCompanyName) dom.inputCompanyName.value = cleanCompany;
 
     if (code.length < 4) {
       dom.formError.textContent = "Lütfen geçerli bir Oda Kodu girin (Örn: ISO-482).";
@@ -679,12 +800,6 @@
       dom.inputPlayerName.focus();
       return;
     }
-    if (cleanCompany.length < 2) {
-      dom.formError.textContent = "Şirket Adı en az 2 karakter olmalıdır (yalnızca harf, rakam ve boşluk).";
-      dom.formError.classList.remove("hidden");
-      dom.inputCompanyName.focus();
-      return;
-    }
 
     dom.formError.classList.add("hidden");
     dom.btnStartGame.disabled = true;
@@ -694,7 +809,9 @@
       const res = await window.RoomStore.joinRoom(code, {
         playerId: savedSession ? savedSession.playerId : null,
         playerName: cleanPlayer,
-        companyName: cleanCompany
+        companyName: cleanCompany,
+        company: state.selectedCompany,
+        avatar: state.selectedAvatar
       });
 
       if (!res.ok) {
@@ -710,6 +827,8 @@
       state.playerId = res.player.playerId;
       state.playerName = res.player.playerName;
       state.companyName = res.player.companyName;
+      state.selectedCompany = res.player.company || state.selectedCompany;
+      state.selectedAvatar = res.player.avatar || state.selectedAvatar;
       state.renderedQuestionKey = "";
       state.revealedEffectKey = "";
       state.finishedEffectPlayed = false;
@@ -717,12 +836,16 @@
       window.RoomStore.saveRoomSession(code, {
         playerId: state.playerId,
         playerName: state.playerName,
-        companyName: state.companyName
+        companyName: state.companyName,
+        company: state.selectedCompany,
+        avatar: state.selectedAvatar
       });
 
       try {
         sessionStorage.setItem("iso_player_name", state.playerName);
         sessionStorage.setItem("iso_company_name", state.companyName);
+        sessionStorage.setItem("iso_company_key", state.selectedCompany);
+        sessionStorage.setItem("iso_avatar_key", state.selectedAvatar);
       } catch (_) {}
 
       window.SoundEngine.playClick();
@@ -763,6 +886,12 @@
     // 1. LOBİ AŞAMASI
     if (room.status === "lobby") {
       dom.waitingRoomCode.textContent = room.roomCode;
+      if (dom.waitingAvatarSlot) {
+        setSlotIcon(dom.waitingAvatarSlot, getAvatarPreset(selfRecord).icon, 16);
+      }
+      if (dom.waitingCompanySlot) {
+        setSlotIcon(dom.waitingCompanySlot, getCompanyPreset(selfRecord).icon, 14);
+      }
       dom.waitingPlayerIdentity.textContent = `${selfRecord.playerName} • ${selfRecord.companyName}`;
       dom.waitingJoinedCount.textContent = formatNumber(players.length);
       dom.waitingModeText.textContent = getModeInfo(room.mode).short;
@@ -1049,6 +1178,8 @@
           ? Math.max(0, Math.min(GAME_CFG.maxSpeedBonus, Math.round((remainingSec / durSec) * GAME_CFG.maxSpeedBonus)))
           : 0,
         penalty: 0,
+        correctHits: isCorrect ? 1 : 0,
+        errorCount: isCorrect ? 0 : 1,
         reactionSec,
         summary: ""
       });
@@ -1071,6 +1202,11 @@
       }
 
       const isSuccess = Boolean(result && result.success);
+      const correctHits =
+        result && typeof result.correctHits === "number" ? result.correctHits : isSuccess ? 1 : 0;
+      const errorCount =
+        result && typeof result.errorCount === "number" ? result.errorCount : isSuccess ? 0 : 1;
+
       return await persistRoundOutcome(room, qIdx, selfRecord, {
         roundType: "minigame",
         selectedText: result && result.summary ? result.summary : "",
@@ -1080,6 +1216,8 @@
         bonusPoints: isSuccess ? Math.max(0, Number(result.bonusPoints) || 0) : 0,
         speedBonus: isSuccess ? Math.max(0, Number(result.speedBonus) || 0) : 0,
         penalty: isSuccess ? Math.max(0, Number(result.penalty) || 0) : 0,
+        correctHits,
+        errorCount,
         reactionSec,
         summary: result && result.summary ? result.summary : ""
       });
@@ -1142,6 +1280,8 @@
       bonusPoints: Number(info.bonusPoints) || 0,
       speedBonus: info.speedBonus,
       penalty: info.penalty,
+      correctHits: typeof info.correctHits === "number" ? info.correctHits : info.isCorrect ? 1 : 0,
+      errorCount: typeof info.errorCount === "number" ? info.errorCount : info.isCorrect ? 0 : 1,
       outcome,
       shieldEarned,
       reactionSec: info.reactionSec,
@@ -1184,41 +1324,41 @@
     }
 
     const meta = round.data;
-    const labelText = round.type === "minigame" ? "Mini Oyun" : getTierForScenario(meta).label;
 
     let deltaInfo = { text: "+0", cls: "shielded" };
     let cardCls = "fb-correct";
     let iconName = "check-circle";
-    let title = round.type === "minigame" ? "Görev Başarıyla Tamamlandı!" : "Doğru Karar!";
-    let pointsLine = "";
+    let title = round.type === "minigame" ? "Görev Tamamlandı" : "Doğru Karar";
+    let scoreBadgeText = "+0 Puan";
 
     if (ans.outcome === "correct") {
       cardCls = "fb-correct";
       iconName = ans.shieldEarned ? "shield-check" : "check-circle";
       title = ans.shieldEarned
-        ? "3 Seri! Güvenlik Kalkanı Kazandın!"
+        ? "3 Seri! Kalkan Kazandın"
         : round.type === "minigame"
-          ? "Mini Oyun Başarıyla Tamamlandı!"
-          : "Doğru Karar!";
-      const bonusPart = ans.bonusPoints > 0 ? ` + ${ans.bonusPoints} Bonus` : "";
-      const penaltyPart = ans.penalty > 0 ? ` - ${ans.penalty} Ceza` : "";
-      pointsLine = `+${ans.basePoints || 0} (${labelText})${bonusPart} + ${ans.speedBonus || 0} Hız${penaltyPart} = +${ans.pointsDelta} Puan`;
-      deltaInfo = { text: `+${ans.pointsDelta}`, cls: "positive" };
+          ? "Görev Tamamlandı"
+          : "Doğru Karar";
+      scoreBadgeText = `+${ans.pointsDelta || 0} Puan`;
+      deltaInfo = { text: `+${ans.pointsDelta || 0}`, cls: "positive" };
     } else if (ans.outcome === "shielded") {
       cardCls = "fb-shield";
       iconName = "shield";
-      title = ans.outcome === "shielded" && !ans.selectedText
-        ? "Süre Doldu — Kalkan Seni Korudu!"
-        : "Güvenlik Kalkanı Kırıldı — Puan Korundu!";
-      pointsLine = `0 Puan Kaybı (-${GAME_CFG.wrongPenalty} ceza engellendi)`;
+      title = !ans.selectedText ? "Süre Doldu • Kalkan Korudu" : "Kalkan Seni Korudu";
+      scoreBadgeText = "0 Puan";
       deltaInfo = { text: "0 (Kalkan)", cls: "shielded" };
     } else {
       cardCls = "fb-wrong";
       iconName = ans.outcome === "timeout" ? "clock" : "alert-octagon";
-      title = ans.outcome === "timeout" ? "Süre Doldu! Veri Sızıntısı!" : "Veri Sızıntısı / Güvenlik İhlali!";
-      pointsLine = `-${GAME_CFG.wrongPenalty} Güvenlik Puanı`;
+      title = ans.outcome === "timeout" ? "Süre Doldu" : "Güvenlik İhlali";
+      const lostPts = typeof ans.pointsDelta === "number" ? ans.pointsDelta : -GAME_CFG.wrongPenalty;
+      scoreBadgeText = lostPts < 0 ? `${lostPts} Puan` : "0 Puan";
       deltaInfo = { text: `-${GAME_CFG.wrongPenalty}`, cls: "negative" };
     }
+
+    const hits = typeof ans.correctHits === "number" ? ans.correctHits : ans.outcome === "correct" ? 1 : 0;
+    const errs = typeof ans.errorCount === "number" ? ans.errorCount : ans.outcome === "correct" ? 0 : 1;
+    const speedVal = Number(ans.speedBonus) || 0;
 
     updatePlayerHud(
       room,
@@ -1230,14 +1370,17 @@
     );
 
     dom.playerRevealCard.className = `player-reveal-card ${cardCls}`;
-    setSlotIcon(dom.revealIcon, iconName, 24);
+    setSlotIcon(dom.revealIcon, iconName, 22);
     dom.revealTitle.textContent = title;
-    dom.revealPoints.textContent = pointsLine;
+    dom.revealPoints.textContent = scoreBadgeText;
     dom.revealShieldPill.textContent = selfRecord.hasShield
       ? "Kalkan Aktif"
       : `Seri: ${selfRecord.streak || 0}/${GAME_CFG.streakForShield}`;
-    dom.revealControl.textContent = `${meta.controlCode} – ${meta.controlTitle}`;
-    dom.revealExplanation.textContent = meta.explanation;
+    if (dom.revealStatCorrect) dom.revealStatCorrect.textContent = `Doğru: ${hits}`;
+    if (dom.revealStatWrong) dom.revealStatWrong.textContent = `Hata: ${errs}`;
+    if (dom.revealStatSpeed) dom.revealStatSpeed.textContent = `Hız Bonusu: +${speedVal}`;
+    dom.revealControl.textContent = meta.controlCode;
+    dom.revealExplanation.textContent = meta.takeaway || meta.explanation;
 
     const effectKey = `${room.roomCode}:${qIdx}:reveal`;
     if (state.revealedEffectKey !== effectKey) {
@@ -1559,7 +1702,7 @@
               : await SEC.findCorrectOptionText(meta);
             dom.adminCorrectAnswerText.textContent = correctText;
             dom.adminRevealControl.textContent = `${meta.controlCode} – ${meta.controlTitle}`;
-            dom.adminRevealExplanation.textContent = meta.explanation;
+            dom.adminRevealExplanation.textContent = meta.takeaway || meta.explanation;
           }
 
           renderTop5Leaderboard(players);
@@ -1609,19 +1752,28 @@
     ordered.forEach((p) => {
       const chip = createEl("div", "lobby-player-chip");
       const top = createEl("div", "lobby-chip-top");
-      const company = createEl("span", "lobby-chip-company", p.companyName);
-      company.title = p.companyName || "";
-      top.appendChild(company);
+
+      const identityWrap = createEl("div", "player-inline-badge");
+      identityWrap.appendChild(createAvatarMini(p, 15));
+      const player = createEl("span", "lobby-chip-player-main", p.playerName);
+      player.title = p.playerName || "";
+      identityWrap.appendChild(player);
+
+      top.appendChild(identityWrap);
+
       const statusPill = createEl("span", "lobby-chip-status chip-waiting");
       statusPill.appendChild(makeIcon("check", 12));
       statusPill.appendChild(createEl("span", "", "Hazır"));
       top.appendChild(statusPill);
 
-      const player = createEl("span", "lobby-chip-player", p.playerName);
-      player.title = p.playerName || "";
+      const subRow = createEl("div", "lobby-chip-sub");
+      subRow.appendChild(createCompanyMini(p, 12));
+      const company = createEl("span", "lobby-chip-company", p.companyName);
+      company.title = p.companyName || "";
+      subRow.appendChild(company);
 
       chip.appendChild(top);
-      chip.appendChild(player);
+      chip.appendChild(subRow);
       dom.lobbyPlayersGrid.appendChild(chip);
     });
   }
@@ -1642,10 +1794,14 @@
       const left = createEl("div", "top5-left");
       const rankCls = rank <= 3 ? `top-${rank}` : "";
       left.appendChild(createEl("span", `rank-pill ${rankCls}`, `#${rank}`));
+      left.appendChild(createAvatarMini(p, 16));
 
       const names = createEl("div", "top5-names");
-      names.appendChild(createEl("span", "top5-company", p.companyName));
-      names.appendChild(createEl("span", "top5-player", p.playerName));
+      names.appendChild(createEl("span", "top5-company", p.playerName));
+      const coLine = createEl("span", "top5-player top5-company-line");
+      coLine.appendChild(createCompanyMini(p, 12));
+      coLine.appendChild(createEl("span", "", p.companyName));
+      names.appendChild(coLine);
       left.appendChild(names);
 
       row.appendChild(left);
@@ -1677,8 +1833,18 @@
       const rankCls = rank <= 3 ? `top-${rank}` : "";
       tdRank.appendChild(createEl("span", `rank-pill ${rankCls}`, `#${rank}`));
 
-      const tdCompany = createEl("td", "cell-company", entry.companyName);
-      const tdPlayer = createEl("td", "cell-player", entry.playerName);
+      const tdCompany = createEl("td", "cell-company");
+      const coCellWrap = createEl("div", "player-inline-badge");
+      coCellWrap.appendChild(createCompanyMini(entry, 14));
+      coCellWrap.appendChild(createEl("span", "", entry.companyName));
+      tdCompany.appendChild(coCellWrap);
+
+      const tdPlayer = createEl("td", "cell-player");
+      const plyCellWrap = createEl("div", "player-inline-badge");
+      plyCellWrap.appendChild(createAvatarMini(entry, 15));
+      plyCellWrap.appendChild(createEl("span", "", entry.playerName));
+      tdPlayer.appendChild(plyCellWrap);
+
       const tdScore = createEl("td", "col-num cell-score", formatNumber(entry.score || 0));
 
       const acc = Math.round(((Number(entry.correctCount) || 0) / totalRounds) * 100);
@@ -1736,12 +1902,21 @@
       const card = createEl("div", `podium-card rank-${rank}`);
       card.appendChild(visual);
       card.appendChild(createEl("span", "podium-rank-label", label));
-      const compEl = createEl("div", "podium-company", entry.companyName);
-      compEl.title = entry.companyName || "";
-      const plyEl = createEl("div", "podium-player", entry.playerName);
+
+      const playerRow = createEl("div", "podium-identity-row");
+      playerRow.appendChild(createAvatarMini(entry, 16));
+      const plyEl = createEl("div", "podium-company", entry.playerName);
       plyEl.title = entry.playerName || "";
-      card.appendChild(compEl);
-      card.appendChild(plyEl);
+      playerRow.appendChild(plyEl);
+
+      const companyRow = createEl("div", "podium-company-row");
+      companyRow.appendChild(createCompanyMini(entry, 13));
+      const compEl = createEl("div", "podium-player", entry.companyName);
+      compEl.title = entry.companyName || "";
+      companyRow.appendChild(compEl);
+
+      card.appendChild(playerRow);
+      card.appendChild(companyRow);
       card.appendChild(createEl("div", "podium-score", formatNumber(entry.score || 0)));
       card.appendChild(createEl("span", "podium-acc", `%${acc} Başarı`));
       dom.podiumContainer.appendChild(card);
@@ -1850,9 +2025,39 @@
     dom.inputPlayerName.addEventListener("input", () => {
       dom.inputPlayerName.value = SEC.filterLiveInput(dom.inputPlayerName.value, 25);
     });
-    dom.inputCompanyName.addEventListener("input", () => {
-      dom.inputCompanyName.value = SEC.filterLiveInput(dom.inputCompanyName.value, 25);
-    });
+    if (dom.inputCompanyName) {
+      dom.inputCompanyName.addEventListener("input", () => {
+        dom.inputCompanyName.value = SEC.filterLiveInput(dom.inputCompanyName.value, 25);
+      });
+    }
+
+    if (dom.companyPicker) {
+      dom.companyPicker.querySelectorAll(".picker-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-company") || "teknoloji";
+          const label = btn.getAttribute("data-label") || "Teknoloji";
+          window.SoundEngine.playClick();
+          selectCompanyTile(key, label);
+        });
+      });
+    }
+
+    if (dom.avatarPicker) {
+      dom.avatarPicker.querySelectorAll(".picker-tile").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-avatar") || "avatar-sentinel";
+          window.SoundEngine.playClick();
+          selectAvatarTile(key);
+        });
+      });
+    }
+
+    if (dom.btnThemeToggle) {
+      dom.btnThemeToggle.addEventListener("click", () => {
+        window.SoundEngine.playClick();
+        toggleTheme();
+      });
+    }
 
     window.addEventListener("keydown", (e) => {
       const room = state.playerRoomData;
@@ -2037,16 +2242,24 @@
     if (window.IconSystem && typeof window.IconSystem.hydrateIcons === "function") {
       window.IconSystem.hydrateIcons(document);
     }
+    initTheme();
     syncSoundIcon();
     bindEvents();
     window.RoomStore.subscribeStatus(applyConnectionStatus);
 
     try {
       const savedPlayer = sessionStorage.getItem("iso_player_name");
-      const savedCompany = sessionStorage.getItem("iso_company_name");
+      const savedCompanyKey = sessionStorage.getItem("iso_company_key");
+      const savedAvatarKey = sessionStorage.getItem("iso_avatar_key");
       if (savedPlayer) dom.inputPlayerName.value = SEC.sanitizeDisplayName(savedPlayer, 25);
-      if (savedCompany) dom.inputCompanyName.value = SEC.sanitizeDisplayName(savedCompany, 25);
-    } catch (_) {}
+      if (savedCompanyKey) selectCompanyTile(savedCompanyKey);
+      else selectCompanyTile("teknoloji", "Teknoloji");
+      if (savedAvatarKey) selectAvatarTile(savedAvatarKey);
+      else selectAvatarTile("avatar-sentinel");
+    } catch (_) {
+      selectCompanyTile("teknoloji", "Teknoloji");
+      selectAvatarTile("avatar-sentinel");
+    }
 
     const urlRoom = SEC.sanitizeRoomCode(new URLSearchParams(window.location.search).get("room"));
     const hash = (window.location.hash || "").toLowerCase();

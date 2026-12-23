@@ -31,7 +31,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "917d8a905c57d1e4f76af98dfd085ac66b25efe88e531d8e99198ab63cefcbd0",
     explanation:
-      "A.9.3.1 gereği parolalar gizli kimlik doğrulama bilgisidir; açıkta yazılı bırakılamaz, paylaşılamaz ve güvenli biçimde saklanmalıdır."
+      "A.9.3.1 gereği parolalar gizli kimlik doğrulama bilgisidir; açıkta yazılı bırakılamaz, paylaşılamaz ve güvenli biçimde saklanmalıdır.",
+    takeaway: "Parolalar kağıda yazılamaz; daima güvenli parola yöneticisinde saklanmalıdır."
   },
   {
     id: "easy-2",
@@ -50,7 +51,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "49fe848cc42342d13a4240dc4600a884b8a6847af0a5d7bca8991df4c49e2acd",
     explanation:
-      "A.9.4.1 kapsamında bilgiye ve uygulamalara erişim yalnızca iş gereksinimine uygun yetkili kişilerle kısıtlanmalıdır."
+      "A.9.4.1 kapsamında bilgiye ve uygulamalara erişim yalnızca iş gereksinimine uygun yetkili kişilerle kısıtlanmalıdır.",
+    takeaway: "Hassas dosyalara yalnızca görev gereği yetkili personel erişebilmelidir."
   },
   {
     id: "easy-3",
@@ -69,7 +71,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "88ec0583d3977337f4cb4547e39057a12c4b880a4a3eb77a4bba25a8aaa942da",
     explanation:
-      "A.13.2.3, elektronik mesajlaşmada aktarılan hassas kurumsal bilgilerin onaylı ve şifreli kanallarla korunmasını şart koşar."
+      "A.13.2.3, elektronik mesajlaşmada aktarılan hassas kurumsal bilgilerin onaylı ve şifreli kanallarla korunmasını şart koşar.",
+    takeaway: "Müşteri verileri kişisel sohbet uygulamalarından değil şifreli kurumsal kanallardan iletilir."
   },
   {
     id: "easy-4",
@@ -88,7 +91,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "63e44c6d2a9950549724773a99931f2b57b95764ddb2bd71216a14e869f7c80e",
     explanation:
-      "A.13.2.4 gereği çalışanlar, stajyerler ve harici taraflar gizli bilgilere erişim almadan önce NDA imzalamalıdır."
+      "A.13.2.4 gereği çalışanlar, stajyerler ve harici taraflar gizli bilgilere erişim almadan önce NDA imzalamalıdır.",
+    takeaway: "Stajyer ve harici taraflar veri erişimi öncesinde mutlaka NDA imzalamalıdır."
   },
 
   // ==========================================================================
@@ -111,7 +115,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "fb34100f16306ab1911e8f1a86e6331979798cd21103dfd20fdf400bdd67712e",
     explanation:
-      "A.9.4.2; parola maskeleme, başarısız giriş sınırlandırması, iki faktörlü doğrulama (2FA) ve saldırgana ipucu vermeyen genel hata mesajlarını zorunlu kılar."
+      "A.9.4.2; parola maskeleme, başarısız giriş sınırlandırması, iki faktörlü doğrulama (2FA) ve saldırgana ipucu vermeyen genel hata mesajlarını zorunlu kılar.",
+    takeaway: "Güvenli giriş için 2FA, deneme sınırı, maskeleme ve genel hata mesajı şarttır."
   },
   {
     id: "medium-2",
@@ -130,7 +135,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "98624221b9bfb3327977311902d9ea9784f27f7d72741afc1bdb33bc3113568b",
     explanation:
-      "A.13.2.1 tüm bilgi transfer türleri için resmi transfer politikalarının, şifrelemenin ve onaylı taşıma prosedürlerinin uygulanmasını gerektirir."
+      "A.13.2.1 tüm bilgi transfer türleri için resmi transfer politikalarının, şifrelemenin ve onaylı taşıma prosedürlerinin uygulanmasını gerektirir.",
+    takeaway: "Kurumsal veri transferi daima şifreli kanal veya onaylı şifreli medya ile yapılır."
   },
   {
     id: "medium-3",
@@ -149,7 +155,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "cb5ccd192db4c9ead31a59a76ebc11e0a914c1f536064e79ce64be602558b81e",
     explanation:
-      "A.13.2.2, harici taraflarla kurumsal bilgi aktarımından önce güvenli aktarım şartlarını belirleyen resmi anlaşmaların yapılmasını gerektirir."
+      "A.13.2.2, harici taraflarla kurumsal bilgi aktarımından önce güvenli aktarım şartlarını belirleyen resmi anlaşmaların yapılmasını gerektirir.",
+    takeaway: "Dış taraflarla veri paylaşımı başlamadan önce resmi Bilgi Transfer Anlaşması imzalanır."
   },
   {
     id: "medium-4",
@@ -168,7 +175,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "b1235f86f489b87e899c9968b4a3b21634aa28bbc65dd0de24115bea1d7534b4",
     explanation:
-      "A.14.2.8, yeni sistemlerin ve modüllerin canlı ortama alınmadan önce mutlaka güvenlik testlerinden geçirilmesini zorunlu kılar."
+      "A.14.2.8, yeni sistemlerin ve modüllerin canlı ortama alınmadan önce mutlaka güvenlik testlerinden geçirilmesini zorunlu kılar.",
+    takeaway: "Yeni modüller canlıya alınmadan önce test ortamında zafiyet ve sızma testinden geçer."
   },
 
   // ==========================================================================
@@ -191,7 +199,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "4861ccf1471f12aa5c30f3bab5231979ae361f799a7b488a4b4a1b05cf68f1bd",
     explanation:
-      "A.14.2.7 gereği dışarıdan sağlanan yazılım geliştirme faaliyetleri kurum tarafından aktif biçimde izlenmeli, denetlenmeli ve doğrulanmalıdır."
+      "A.14.2.7 gereği dışarıdan sağlanan yazılım geliştirme faaliyetleri kurum tarafından aktif biçimde izlenmeli, denetlenmeli ve doğrulanmalıdır.",
+    takeaway: "Dışarıdan geliştirilen yazılımlar sertifika olsa dahi kurum tarafından kod denetiminden geçer."
   },
   {
     id: "hard-2",
@@ -210,7 +219,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "25a9487628e7c29e29746237339542610c828305c0a41e7b6850918e844547c9",
     explanation:
-      "A.14.2.9, yeni sistemler ve büyük yükseltmeler için önceden belirlenmiş kabul kriterlerinin eksiksiz test edilip onaylanmasını şart koşar."
+      "A.14.2.9, yeni sistemler ve büyük yükseltmeler için önceden belirlenmiş kabul kriterlerinin eksiksiz test edilip onaylanmasını şart koşar.",
+    takeaway: "Tüm kabul kriterleri (UAT) doğrulanıp onaylanmadan sistem canlıya geçirilemez."
   },
   {
     id: "hard-3",
@@ -229,7 +239,8 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "1a8e10711dc341e22678132e9a88068f69f22dfd098389253746bb0ab201d923",
     explanation:
-      "A.9.3.1 kapsamında kişisel kimlik doğrulama bilgileri acil durumlarda dahi paylaşılamaz; izlenebilir bireysel yetkilendirme uygulanmalıdır."
+      "A.9.3.1 kapsamında kişisel kimlik doğrulama bilgileri acil durumlarda dahi paylaşılamaz; izlenebilir bireysel yetkilendirme uygulanmalıdır.",
+    takeaway: "Acil durumlarda bile kişisel şifre paylaşılmaz; süreli bireysel acil yetki verilir."
   },
   {
     id: "hard-4",
@@ -248,6 +259,7 @@ window.GAME_SCENARIOS = [
     ],
     answerHash: "436c7a2859f876e6bae442a741b9219f73dd33c215c1c6cc51183e830d5026a0",
     explanation:
-      "A.9.4.1, bilgiye erişimin güncel görev tanımına göre kısıtlanmasını ve görev değişikliklerinde gereksiz yetki birikiminin önlenmesini gerektirir."
+      "A.9.4.1, bilgiye erişimin güncel görev tanımına göre kısıtlanmasını ve görev değişikliklerinde gereksiz yetki birikiminin önlenmesini gerektirir.",
+    takeaway: "Görev değişikliğinde eski departman yetkileri derhal kaldırılarak yetki birikimi önlenir."
   }
 ];

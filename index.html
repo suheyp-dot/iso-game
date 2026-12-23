@@ -3,8 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F8FAFC" />
+  <meta name="theme-color" content="#0B1120" />
   <title>Şirketi Kurtar! – ISO 27001 Güvenlik Müfettişi</title>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("iso27001_theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (_) {}
+    })();
+  </script>
 
   <!-- Modern Türkçe Destekli Fontlar (Inter, Plus Jakarta Sans, JetBrains Mono) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,6 +53,16 @@
           <span class="conn-dot"></span>
           <span id="topbar-conn-text">Yerel Test Modu (localStorage)</span>
         </span>
+
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="icon-btn"
+          aria-label="Karanlık veya aydınlık temaya geç"
+          title="Tema Değiştir"
+        >
+          <span id="theme-icon" class="icon-slot" data-icon="sun" data-icon-size="18"></span>
+        </button>
 
         <button
           type="button"
@@ -125,24 +144,62 @@
             />
           </div>
 
-          <div class="form-group">
-            <label for="input-company-name">Şirket Adı</label>
-            <input
-              type="text"
-              id="input-company-name"
-              name="companyName"
-              placeholder="Örn: KalkanTech"
-              maxlength="25"
-              autocomplete="organization"
-              required
-            />
-            <small class="input-hint">Harf, rakam ve boşluk (en fazla 25 karakter).</small>
+          <!-- İsteğe Bağlı Şirket & Müfettiş Avatarı Seçici (Varsayılan ön seçili) -->
+          <div class="picker-group">
+            <div class="picker-label-row">
+              <span class="picker-label">Şirketini Seç</span>
+              <span class="picker-opt">İsteğe bağlı</span>
+            </div>
+            <div id="company-picker" class="picker-grid" role="radiogroup" aria-label="Şirket sektörü seçimi">
+              <button type="button" class="picker-tile" data-company="finans" data-label="Finans" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="landmark" data-icon-size="18"></span>
+                <span>Finans</span>
+              </button>
+              <button type="button" class="picker-tile is-selected" data-company="teknoloji" data-label="Teknoloji" role="radio" aria-checked="true">
+                <span class="picker-icon" data-icon="cpu" data-icon-size="18"></span>
+                <span>Teknoloji</span>
+              </button>
+              <button type="button" class="picker-tile" data-company="eticaret" data-label="E-Ticaret" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="shopping-bag" data-icon-size="18"></span>
+                <span>E-Ticaret</span>
+              </button>
+              <button type="button" class="picker-tile" data-company="saglik" data-label="Sağlık" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="heart-pulse" data-icon-size="18"></span>
+                <span>Sağlık</span>
+              </button>
+            </div>
+            <input type="hidden" id="input-company-name" name="companyName" value="Teknoloji" />
+          </div>
+
+          <div class="picker-group">
+            <div class="picker-label-row">
+              <span class="picker-label">Müfettiş Avatarı</span>
+              <span class="picker-opt">İsteğe bağlı</span>
+            </div>
+            <div id="avatar-picker" class="picker-grid" role="radiogroup" aria-label="Müfettiş avatarı seçimi">
+              <button type="button" class="picker-tile is-selected" data-avatar="avatar-sentinel" role="radio" aria-checked="true">
+                <span class="picker-icon" data-icon="avatar-sentinel" data-icon-size="20"></span>
+                <span>Kalkan</span>
+              </button>
+              <button type="button" class="picker-tile" data-avatar="avatar-analyst" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="avatar-analyst" data-icon-size="20"></span>
+                <span>Analist</span>
+              </button>
+              <button type="button" class="picker-tile" data-avatar="avatar-guardian" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="avatar-guardian" data-icon-size="20"></span>
+                <span>Muhafız</span>
+              </button>
+              <button type="button" class="picker-tile" data-avatar="avatar-auditor" role="radio" aria-checked="false">
+                <span class="picker-icon" data-icon="avatar-auditor" data-icon-size="20"></span>
+                <span>Denetçi</span>
+              </button>
+            </div>
           </div>
 
           <p id="form-error" class="form-error hidden" role="alert"></p>
 
           <button type="submit" id="btn-start-game" class="btn-primary btn-start">
-            <span>Lobiye Katıl</span>
+            <span>Odaya Katıl</span>
             <span class="icon-slot" data-icon="arrow-right" data-icon-size="18"></span>
           </button>
         </form>
@@ -176,7 +233,11 @@
         </div>
 
         <h2 class="waiting-title">Yönetici bekleniyor...</h2>
-        <p id="waiting-player-identity" class="waiting-identity">Oyuncu • Şirket</p>
+        <div class="waiting-identity-row">
+          <span id="waiting-avatar-slot" class="identity-avatar-badge" data-icon="avatar-sentinel" data-icon-size="16"></span>
+          <p id="waiting-player-identity" class="waiting-identity">Oyuncu • Teknoloji</p>
+          <span id="waiting-company-slot" class="identity-company-badge" data-icon="cpu" data-icon-size="14"></span>
+        </div>
         <p class="waiting-subtext">
           Lobiye başarıyla katıldın. Yönetici <strong>"Oyunu Başlat"</strong> dediğinde ilk aşama tüm telefonlarda aynı anda açılacak.
         </p>
@@ -302,26 +363,39 @@
           <span>Cevabınız alındı, diğerleri bekleniyor...</span>
         </div>
 
-        <!-- Reveal Aşaması: Oyuncu Sonuç & Kalkan Geri Bildirim Kartı -->
+        <!-- Reveal Aşaması: Temiz Tur Sonu Özet Kartı -->
         <div id="player-reveal-card" class="player-reveal-card hidden" role="status" aria-live="assertive">
-          <div class="reveal-top-row">
-            <span id="reveal-icon" class="feedback-icon icon-slot" data-icon="check-circle" data-icon-size="24"></span>
-            <div>
-              <h3 id="reveal-title" class="feedback-title">Doğru Karar!</h3>
-              <span id="reveal-points" class="feedback-points">+140 Puan</span>
+          <div class="reveal-summary-head">
+            <div class="reveal-head-left">
+              <span id="reveal-icon" class="feedback-icon icon-slot" data-icon="check-circle" data-icon-size="22"></span>
+              <div class="reveal-title-stack">
+                <h3 id="reveal-title" class="feedback-title">Doğru Karar</h3>
+                <span id="reveal-shield-pill" class="reveal-shield-pill">Kalkan Yok</span>
+              </div>
             </div>
-            <span id="reveal-shield-pill" class="reveal-shield-pill">Kalkan Yok</span>
+            <strong id="reveal-points" class="summary-score-badge">+185 Puan</strong>
           </div>
 
-          <div id="reveal-control" class="feedback-control-pill">
-            A.13.2.3 – Elektronik Mesajlaşma
+          <div class="summary-stats-row">
+            <div class="summary-stat-pill stat-pill-good">
+              <span id="reveal-stat-correct">Doğru: 1</span>
+            </div>
+            <div class="summary-stat-pill stat-pill-bad">
+              <span id="reveal-stat-wrong">Hata: 0</span>
+            </div>
+            <div class="summary-stat-pill stat-pill-speed">
+              <span id="reveal-stat-speed">Hız Bonusu: +0</span>
+            </div>
           </div>
 
-          <p id="reveal-explanation" class="feedback-explanation"></p>
+          <div class="summary-takeaway-row">
+            <strong id="reveal-control" class="summary-iso-code">A.13.2.3</strong>
+            <p id="reveal-explanation" class="summary-takeaway-text"></p>
+          </div>
 
           <div class="reveal-wait-next">
             <span class="icon-slot" data-icon="clock" data-icon-size="14"></span>
-            <span>Yönetici <strong>"Sonraki Soru"</strong> butonuna basana kadar bekleyin...</span>
+            <span>Yönetici sonraki aşamayı başlatıyor...</span>
           </div>
         </div>
 

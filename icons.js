@@ -314,7 +314,96 @@
       ["polygon", { points: "12 2 2 7 12 12 22 7 12 2" }],
       ["polyline", { points: "2 17 12 22 22 17" }],
       ["polyline", { points: "2 12 12 17 22 12" }]
+    ],
+    "sun": [
+      ["circle", { cx: "12", cy: "12", r: "4" }],
+      ["path", { d: "M12 2v2" }],
+      ["path", { d: "M12 20v2" }],
+      ["path", { d: "m4.93 4.93 1.41 1.41" }],
+      ["path", { d: "m17.66 17.66 1.41 1.41" }],
+      ["path", { d: "M2 12h2" }],
+      ["path", { d: "M20 12h2" }],
+      ["path", { d: "m6.34 17.66-1.41 1.41" }],
+      ["path", { d: "m19.07 4.93-1.41 1.41" }]
+    ],
+    "moon": [
+      ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }]
+    ],
+    "minus": [
+      ["line", { x1: "5", y1: "12", x2: "19", y2: "12" }]
+    ],
+    "rotate-ccw": [
+      ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }],
+      ["path", { d: "M3 3v5h5" }]
+    ],
+    "move": [
+      ["polyline", { points: "5 9 2 12 5 15" }],
+      ["polyline", { points: "9 5 12 2 15 5" }],
+      ["polyline", { points: "15 19 12 22 9 19" }],
+      ["polyline", { points: "19 9 22 12 19 15" }],
+      ["line", { x1: "2", y1: "12", x2: "22", y2: "12" }],
+      ["line", { x1: "12", y1: "2", x2: "12", y2: "22" }]
+    ],
+    "cpu": [
+      ["rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }],
+      ["rect", { x: "9", y: "9", width: "6", height: "6" }],
+      ["path", { d: "M15 2v2" }],
+      ["path", { d: "M15 20v2" }],
+      ["path", { d: "M2 15h2" }],
+      ["path", { d: "M2 9h2" }],
+      ["path", { d: "M20 15h2" }],
+      ["path", { d: "M20 9h2" }],
+      ["path", { d: "M9 2v2" }],
+      ["path", { d: "M9 20v2" }]
+    ],
+    "shopping-bag": [
+      ["path", { d: "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" }],
+      ["line", { x1: "3", y1: "6", x2: "21", y2: "6" }],
+      ["path", { d: "M16 10a4 4 0 0 1-8 0" }]
+    ],
+    "heart-pulse": [
+      ["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" }],
+      ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" }]
+    ],
+    "avatar-sentinel": [
+      ["circle", { cx: "12", cy: "8", r: "4" }],
+      ["path", { d: "M5 20a7 7 0 0 1 14 0" }],
+      ["path", { d: "M9 8h6" }],
+      ["path", { d: "m12 14 2 2-2 2-2-2 2-2Z" }]
+    ],
+    "avatar-analyst": [
+      ["circle", { cx: "12", cy: "8", r: "4" }],
+      ["path", { d: "M4 20a8 8 0 0 1 16 0" }],
+      ["path", { d: "M6 9V8a6 6 0 0 1 12 0v1" }],
+      ["line", { x1: "18", y1: "9", x2: "18", y2: "12" }],
+      ["line", { x1: "6", y1: "9", x2: "6", y2: "12" }]
+    ],
+    "avatar-guardian": [
+      ["path", { d: "M12 2 5 5v5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V5l-7-3Z" }],
+      ["circle", { cx: "12", cy: "9.5", r: "2.3" }],
+      ["path", { d: "M8.8 15a4 4 0 0 1 6.4 0" }]
+    ],
+    "avatar-auditor": [
+      ["circle", { cx: "12", cy: "8", r: "3.8" }],
+      ["path", { d: "M5 20a7 7 0 0 1 14 0" }],
+      ["rect", { x: "8.2", y: "6.8", width: "3", height: "2.2", rx: "0.7" }],
+      ["rect", { x: "12.8", y: "6.8", width: "3", height: "2.2", rx: "0.7" }],
+      ["line", { x1: "11.2", y1: "7.8", x2: "12.8", y2: "7.8" }]
     ]
+  };
+
+  const COMPANY_PRESETS = {
+    finans: { id: "finans", label: "Finans", icon: "landmark" },
+    teknoloji: { id: "teknoloji", label: "Teknoloji", icon: "cpu" },
+    eticaret: { id: "eticaret", label: "E-Ticaret", icon: "shopping-bag" },
+    saglik: { id: "saglik", label: "Sağlık", icon: "heart-pulse" }
+  };
+
+  const AVATAR_PRESETS = {
+    "avatar-sentinel": { id: "avatar-sentinel", label: "Kalkan", icon: "avatar-sentinel" },
+    "avatar-analyst": { id: "avatar-analyst", label: "Analist", icon: "avatar-analyst" },
+    "avatar-guardian": { id: "avatar-guardian", label: "Muhafız", icon: "avatar-guardian" },
+    "avatar-auditor": { id: "avatar-auditor", label: "Denetçi", icon: "avatar-auditor" }
   };
 
   function createIcon(name, size = 18, extraClass = "") {
@@ -360,6 +449,8 @@
     createIcon,
     setIconSlot,
     hydrateIcons,
-    ICON_DEFS
+    ICON_DEFS,
+    COMPANY_PRESETS,
+    AVATAR_PRESETS
   };
 })();
