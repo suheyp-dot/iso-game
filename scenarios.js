@@ -20,7 +20,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.9.3.1",
     controlTitle: "Gizli Kimlik Doğrulama Bilgisinin Kullanımı",
     department: "Muhasebe Departmanı",
-    icon: "🔑",
+    icon: "key",
     scenario:
       "Muhasebe uzmanı Selin, karmaşık şirket parolasını unutmamak için sarı bir yapışkan nota yazıp monitörünün kenarına yapıştırdı. Güvenlik müfettişi olarak en doğru karar nedir?",
     options: [
@@ -39,7 +39,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.9.4.1",
     controlTitle: "Bilgiye Erişimin Kısıtlanması",
     department: "Satış & İnsan Kaynakları",
-    icon: "📂",
+    icon: "folder",
     scenario:
       "Satış temsilcisi Mert, kurumsal ortak ağ klasöründe tüm çalışanların maaş bordrolarını içeren İK dosyasına kendi hesabıyla erişebildiğini fark etti. ISO 27001'e göre hangi aksiyon alınmalıdır?",
     options: [
@@ -58,7 +58,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.13.2.3",
     controlTitle: "Elektronik Mesajlaşma",
     department: "Müşteri Hizmetleri",
-    icon: "💬",
+    icon: "message-square",
     scenario:
       "Çağrı merkezi ekibi, acil işlemleri hızlandırmak için müşterilerin T.C. kimlik ve sözleşme bilgilerini kişisel WhatsApp grubundan paylaşmak istiyor. En uygun karar hangisidir?",
     options: [
@@ -77,7 +77,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.13.2.4",
     controlTitle: "Gizlilik ya da İfşa Etmeme Anlaşmaları (NDA)",
     department: "İnsan Kaynakları",
-    icon: "📜",
+    icon: "file-text",
     scenario:
       "Yazılım ekibine 3 aylık dönem için yeni bir üniversite stajyeri başlıyor ve gizli proje dokümanlarına erişecek. İşe başlamadan önce hangi adım zorunludur?",
     options: [
@@ -100,7 +100,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.9.4.2",
     controlTitle: "Güvenli Oturum Açma Prosedürleri",
     department: "BT Güvenlik Ekibi",
-    icon: "🔐",
+    icon: "lock",
     scenario:
       "Kurumsal web portalının yeni oturum açma ekranı tasarlanıyor. Aşağıdaki yapılandırmalardan hangisi A.9.4.2 (Güvenli Oturum Açma Prosedürleri) kontrolü ile tam uyumludur?",
     options: [
@@ -119,7 +119,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.13.2.1",
     controlTitle: "Bilgi Transfer Politikaları ve Prosedürleri",
     department: "Finans Departmanı",
-    icon: "💾",
+    icon: "hard-drive",
     scenario:
       "Finans analisti Kerem, gizli yıllık bütçe raporunu denetim firmasına ulaştırmak için dosyayı kendi şifresiz kişisel USB belleğine kopyalamak istiyor. Doğru prosedür nedir?",
     options: [
@@ -138,7 +138,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.13.2.2",
     controlTitle: "Bilgi Transferindeki Anlaşmalar",
     department: "Hukuk & Operasyon",
-    icon: "🤝",
+    icon: "handshake",
     scenario:
       "Şirket, günlük müşteri teslimat verilerini yeni anlaşılan harici bir lojistik firmasıyla API üzerinden paylaşmaya hazırlanıyor. Canlı veri akışı başlamadan önce hangi adım şarttır?",
     options: [
@@ -157,7 +157,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.14.2.8",
     controlTitle: "Sistem Güvenlik Testi",
     department: "Siber Güvenlik & Yazılım",
-    icon: "🛡️",
+    icon: "shield-check",
     scenario:
       "Yeni geliştirilen e-ticaret ödeme modülünün fonksiyonel testleri tamamlandı ve pazarlama ekibi acil lansman talep ediyor. ISO 27001'e göre en doğru karar nedir?",
     options: [
@@ -180,7 +180,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.14.2.7",
     controlTitle: "Dışarıdan Sağlanan Geliştirme",
     department: "Yazılım Yönetimi & Tedarik",
-    icon: "🏗️",
+    icon: "code",
     scenario:
       "Mobil bankacılık uygulaması dış bir yazılım ajansına yaptırıldı. Ajans, 'ISO 27001 sertifikamız var, kod güvende' diyerek kaynak kodu incelemesi olmadan derlenmiş paketi doğrudan yayına almayı öneriyor. En doğru karar nedir?",
     options: [
@@ -199,7 +199,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.14.2.9",
     controlTitle: "Sistem Kabul Testi",
     department: "Ürün Yönetimi & BT",
-    icon: "🧪",
+    icon: "clipboard-check",
     scenario:
       "Büyük ERP güncellemesinde sızma testi geçti ancak önceden belirlenen Kullanıcı Kabul Testi (UAT) kriterlerinden 'rol bazlı yetki doğrulaması' ve 'yük altında oturum kararlılığı' henüz yapılmadı. Proje yöneticisi canlıya geçiş onayı istiyor. Ne yapılmalıdır?",
     options: [
@@ -218,7 +218,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.9.3.1",
     controlTitle: "Gizli Kimlik Doğrulama Bilgisinin Kullanımı",
     department: "BT Operasyon & Denetim",
-    icon: "⚡",
+    icon: "zap",
     scenario:
       "Gece yaşanan kritik bir sunucu arızasında kıdemli sistem yöneticisi izindedir. Nöbetçi uzman, arızayı hızlıca çözmek için yöneticinin kişisel yönetici parolasını ve 2FA kodunu telefonla alıp giriş yapmak istiyor. En doğru ISO 27001 kararı hangisidir?",
     options: [
@@ -237,7 +237,7 @@ window.GAME_SCENARIOS = [
     controlCode: "A.9.4.1",
     controlTitle: "Bilgiye Erişimin Kısıtlanması",
     department: "İç Denetim & BT",
-    icon: "🕵️",
+    icon: "user-check",
     scenario:
       "Finans departmanından Pazarlama ekibine geçen Deniz'in eski banka ödeme ve mali rapor ekranı yetkileri 6 ay sonra hâlâ aktiftir. Yönetici 'güvenilir çalışanımız, bazen eski ekibe destek oluyor' diyor. En doğru denetim kararı nedir?",
     options: [

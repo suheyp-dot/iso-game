@@ -19,9 +19,9 @@
   const HOST_AUTH_KEY = "iso27001_kahoot_host_auth_v2";
 
   const MODE_META = {
-    quiz: { badge: "📝 Sadece Sorular", short: "Sorular" },
-    games: { badge: "🕹️ Sadece Mini Oyunlar", short: "Mini Oyunlar" },
-    hybrid: { badge: "⚡ Hibrit Mod", short: "Hibrit Mod" }
+    quiz: { badge: "Sadece Sorular", short: "Sorular" },
+    games: { badge: "Sadece Mini Oyunlar", short: "Mini Oyunlar" },
+    hybrid: { badge: "Hibrit Mod", short: "Hibrit Mod" }
   };
 
   const SCENARIO_BY_ID = new Map((window.GAME_SCENARIOS || []).map((s) => [s.id, s]));
@@ -143,6 +143,7 @@
     qrCodeContainer: document.getElementById("qr-code-container"),
     qrUrlDisplay: document.getElementById("qr-url-display"),
     btnCopyLink: document.getElementById("btn-copy-link"),
+    copyLinkLabel: document.getElementById("copy-link-label"),
     btnOpenLocalStudent: document.getElementById("btn-open-local-student"),
     qrLocalNote: document.getElementById("qr-local-note"),
     lobbyEmptyState: document.getElementById("lobby-empty-state"),
@@ -227,6 +228,26 @@
     while (node.firstChild) {
       node.removeChild(node.firstChild);
     }
+  }
+
+  function makeIcon(name, size = 16, cls = "") {
+    if (window.IconSystem && typeof window.IconSystem.createIcon === "function") {
+      return window.IconSystem.createIcon(name, size, cls);
+    }
+    return createEl("span", cls);
+  }
+
+  function setSlotIcon(slotEl, name, size = 16, cls = "") {
+    if (window.IconSystem && typeof window.IconSystem.setIconSlot === "function") {
+      window.IconSystem.setIconSlot(slotEl, name, size, cls);
+    }
+  }
+
+  function setBadgeWithIcon(container, iconName, text, size = 14) {
+    if (!container) return;
+    clearChildren(container);
+    container.appendChild(makeIcon(iconName, size));
+    container.appendChild(createEl("span", "", text));
   }
 
   function seededShuffle(items, seedStr) {
@@ -321,7 +342,8 @@
       return {
         title: "Siber Güvenlik Patronu (CISO)",
         shortTitle: "CISO Patronu",
-        icon: "🏆",
+        imgSrc: "assets/trophy-podium.png",
+        iconName: "trophy",
         badge: "ÜST DÜZEY KORUMA",
         cls: "tier-ciso",
         celebrate: true
@@ -331,7 +353,8 @@
       return {
         title: "Güvenlik Uzmanı",
         shortTitle: "Güvenlik Uzmanı",
-        icon: "🛡️",
+        imgSrc: "assets/hero-emblem.png",
+        iconName: "shield-check",
         badge: "GÜÇLÜ DENETİM",
         cls: "tier-expert",
         celebrate: true
@@ -341,7 +364,8 @@
       return {
         title: "Stajyer Denetçi",
         shortTitle: "Stajyer Denetçi",
-        icon: "🔍",
+        imgSrc: null,
+        iconName: "search",
         badge: "GELİŞTİRİLMELİ",
         cls: "tier-intern",
         celebrate: false
@@ -350,7 +374,8 @@
     return {
       title: "Şirket Hacklendi!",
       shortTitle: "Şirket Hacklendi!",
-      icon: "💀",
+      imgSrc: null,
+      iconName: "alert-octagon",
       badge: "AĞIR VERİ SIZINTISI",
       cls: "tier-hacked",
       celebrate: false
@@ -465,7 +490,7 @@
 
   function syncSoundIcon() {
     const muted = window.SoundEngine.isMuted();
-    dom.soundIcon.textContent = muted ? "🔇" : "🔊";
+    setSlotIcon(dom.soundIcon, muted ? "volume-x" : "volume-2", 18);
     dom.btnSoundToggle.setAttribute("aria-pressed", String(muted));
   }
 
@@ -597,13 +622,13 @@
     if (!code) return;
 
     dom.inputRoomCode.value = code;
-    showOnboardingBanner("banner-info", `🔍 ${code} odası kontrol ediliyor...`);
+    showOnboardingBanner("banner-info", `${code} odası kontrol ediliyor...`);
 
     const savedSession = window.RoomStore.getRoomSession(code);
     const room = await window.RoomStore.getRoom(code);
 
     if (!room) {
-      showOnboardingBanner("banner-locked", `❌ ${code} oda kodu bulunamadı.`);
+      showOnboardingBanner("banner-locked", `${code} oda kodu bulunamadı.`);
       return;
     }
 
@@ -624,10 +649,10 @@
       const modeLabel = getModeInfo(room.mode).short;
       showOnboardingBanner(
         "banner-open",
-        `📡 Oda Açık: ${code} • ${modeLabel} (${count} kişi lobide) — Bilgilerini girip katıl!`
+        `Oda Açık: ${code} • ${modeLabel} (${count} kişi lobide) — Bilgilerini girip katıl.`
       );
     } else {
-      showOnboardingBanner("banner-locked", "🔒 Bu oda kilitli veya oyun zaten başladı.");
+      showOnboardingBanner("banner-locked", "Bu oda kilitli veya oyun zaten başladı.");
     }
   }
 
@@ -676,7 +701,7 @@
         const msg = res.message || "Bu oda kilitli veya oyun zaten başladı.";
         dom.formError.textContent = msg;
         dom.formError.classList.remove("hidden");
-        showOnboardingBanner("banner-locked", `🔒 ${msg}`);
+        showOnboardingBanner("banner-locked", msg);
         window.SoundEngine.playBreach();
         return;
       }
@@ -837,7 +862,7 @@
     dom.questionCounter.textContent = `Vaka ${qIdx + 1} / ${total} • ${tier.label}`;
     renderQuestionDots(total, qIdx, selfRecord.answers || {});
 
-    dom.scenarioIcon.textContent = scenario.icon;
+    setSlotIcon(dom.scenarioIcon, scenario.icon || "folder", 14);
     dom.scenarioDept.textContent = scenario.department;
     dom.difficultyBadge.className = `difficulty-badge ${tier.cssClass}`;
     dom.difficultyBadge.textContent = `${tier.badgeText} • +${tier.basePoints} Puan`;
@@ -872,10 +897,10 @@
   function renderPlayerMiniGameUI(room, mg, qIdx, selfRecord, alreadyLocked) {
     const total = getTotalRounds(room);
 
-    dom.questionCounter.textContent = `🕹️ Mini Oyun ${qIdx + 1} / ${total}`;
+    dom.questionCounter.textContent = `Mini Oyun ${qIdx + 1} / ${total}`;
     renderQuestionDots(total, qIdx, selfRecord.answers || {});
 
-    dom.scenarioIcon.textContent = mg.icon;
+    setSlotIcon(dom.scenarioIcon, mg.icon || "gamepad", 14);
     dom.scenarioDept.textContent = `${mg.department} • ${mg.controlCode}`;
     dom.difficultyBadge.className = "difficulty-badge diff-minigame";
     dom.difficultyBadge.textContent = `MİNİ OYUN • +${mg.basePoints} Puan`;
@@ -1163,13 +1188,13 @@
 
     let deltaInfo = { text: "+0", cls: "shielded" };
     let cardCls = "fb-correct";
-    let icon = "✅";
+    let iconName = "check-circle";
     let title = round.type === "minigame" ? "Görev Başarıyla Tamamlandı!" : "Doğru Karar!";
     let pointsLine = "";
 
     if (ans.outcome === "correct") {
       cardCls = "fb-correct";
-      icon = ans.shieldEarned ? "🛡️" : "✅";
+      iconName = ans.shieldEarned ? "shield-check" : "check-circle";
       title = ans.shieldEarned
         ? "3 Seri! Güvenlik Kalkanı Kazandın!"
         : round.type === "minigame"
@@ -1181,15 +1206,15 @@
       deltaInfo = { text: `+${ans.pointsDelta}`, cls: "positive" };
     } else if (ans.outcome === "shielded") {
       cardCls = "fb-shield";
-      icon = "🛡️";
+      iconName = "shield";
       title = ans.outcome === "shielded" && !ans.selectedText
         ? "Süre Doldu — Kalkan Seni Korudu!"
         : "Güvenlik Kalkanı Kırıldı — Puan Korundu!";
       pointsLine = `0 Puan Kaybı (-${GAME_CFG.wrongPenalty} ceza engellendi)`;
-      deltaInfo = { text: "🛡️ 0", cls: "shielded" };
+      deltaInfo = { text: "0 (Kalkan)", cls: "shielded" };
     } else {
       cardCls = "fb-wrong";
-      icon = ans.outcome === "timeout" ? "⏱️" : "🚨";
+      iconName = ans.outcome === "timeout" ? "clock" : "alert-octagon";
       title = ans.outcome === "timeout" ? "Süre Doldu! Veri Sızıntısı!" : "Veri Sızıntısı / Güvenlik İhlali!";
       pointsLine = `-${GAME_CFG.wrongPenalty} Güvenlik Puanı`;
       deltaInfo = { text: `-${GAME_CFG.wrongPenalty}`, cls: "negative" };
@@ -1205,12 +1230,12 @@
     );
 
     dom.playerRevealCard.className = `player-reveal-card ${cardCls}`;
-    dom.revealIcon.textContent = icon;
+    setSlotIcon(dom.revealIcon, iconName, 24);
     dom.revealTitle.textContent = title;
     dom.revealPoints.textContent = pointsLine;
     dom.revealShieldPill.textContent = selfRecord.hasShield
-      ? "🛡️ Kalkan Aktif"
-      : `🔥 Seri: ${selfRecord.streak || 0}/${GAME_CFG.streakForShield}`;
+      ? "Kalkan Aktif"
+      : `Seri: ${selfRecord.streak || 0}/${GAME_CFG.streakForShield}`;
     dom.revealControl.textContent = `${meta.controlCode} – ${meta.controlTitle}`;
     dom.revealExplanation.textContent = meta.explanation;
 
@@ -1248,7 +1273,20 @@
 
     dom.resultHeroCard.className = `result-card glass-card ${rank.cls}`;
     dom.resultTierBadge.textContent = `ODA: ${room.roomCode} • ${rank.badge}`;
-    dom.resultRankIcon.textContent = rank.icon;
+    clearChildren(dom.resultRankIcon);
+    if (rank.imgSrc) {
+      const img = document.createElement("img");
+      img.src = rank.imgSrc;
+      img.alt = rank.title;
+      img.className = "result-emblem-img";
+      img.width = 84;
+      img.height = 84;
+      dom.resultRankIcon.appendChild(img);
+    } else {
+      const badgeBox = createEl("div", "result-icon-fallback");
+      badgeBox.appendChild(makeIcon(rank.iconName || "shield", 36));
+      dom.resultRankIcon.appendChild(badgeBox);
+    }
     dom.resultRankTitle.textContent = rank.title;
     dom.resultPlayerMeta.textContent = `${selfRecord.playerName} • ${selfRecord.companyName}`;
 
@@ -1275,7 +1313,12 @@
   function syncAdminAuthUI() {
     const unlocked = state.isAdminUnlocked;
     dom.adminAuthBadge.className = `admin-auth-badge ${unlocked ? "unlocked" : "locked"}`;
-    dom.adminAuthBadge.textContent = unlocked ? "🔓 Yönetici Modu Aktif" : "🔒 İzleyici Modu";
+    setBadgeWithIcon(
+      dom.adminAuthBadge,
+      unlocked ? "unlock" : "lock",
+      unlocked ? "Yönetici Modu Aktif" : "İzleyici Modu",
+      13
+    );
 
     dom.btnUnlockAdmin.classList.toggle("hidden", unlocked);
     dom.adminUnlockedControls.classList.toggle("hidden", !unlocked);
@@ -1429,7 +1472,7 @@
     // 1. LOBİ AŞAMASI
     if (room.status === "lobby") {
       dom.adminRoomStatusPill.className = "room-state-pill state-waiting";
-      dom.adminRoomStatusPill.textContent = "🟡 Lobi (Katılıma Açık)";
+      dom.adminRoomStatusPill.textContent = "Lobi (Katılıma Açık)";
 
       dom.btnStartRoom.classList.remove("hidden");
       dom.btnRevealAnswer.classList.add("hidden");
@@ -1452,10 +1495,10 @@
 
       dom.adminRoomStatusPill.className = "room-state-pill state-active";
       dom.adminRoomStatusPill.textContent = isReveal
-        ? `👁️ Aşama ${qIdx + 1}/${totalRounds} — Sonuç Açıklandı`
+        ? `Aşama ${qIdx + 1}/${totalRounds} — Sonuç Açıklandı`
         : isMini
-          ? `🕹️ Mini Oyun ${qIdx + 1}/${totalRounds} — Oynanıyor`
-          : `🟢 Soru ${qIdx + 1}/${totalRounds} — Cevaplanıyor`;
+          ? `Mini Oyun ${qIdx + 1}/${totalRounds} — Oynanıyor`
+          : `Soru ${qIdx + 1}/${totalRounds} — Cevaplanıyor`;
 
       dom.btnStartRoom.classList.add("hidden");
       dom.btnRevealAnswer.classList.toggle("hidden", isReveal);
@@ -1469,12 +1512,12 @@
       if (round) {
         const meta = round.data;
         dom.adminQCounter.textContent = isMini
-          ? `🕹️ Mini Oyun ${qIdx + 1} / ${totalRounds}`
+          ? `Mini Oyun ${qIdx + 1} / ${totalRounds}`
           : `Vaka ${qIdx + 1} / ${totalRounds}`;
-        dom.adminQDept.textContent = `${meta.icon} ${meta.department}`;
+        setBadgeWithIcon(dom.adminQDept, meta.icon || "folder", meta.department, 14);
 
         if (isMini) {
-          dom.adminQDiff.className = "difficulty-badge diff-easy";
+          dom.adminQDiff.className = "difficulty-badge diff-minigame";
           dom.adminQDiff.textContent = `ETKİLEŞİMLİ OYUN • +${meta.basePoints} Puan (${meta.durationSec} sn)`;
           dom.adminQScenario.textContent = `${meta.title} — ${meta.brief}`;
         } else {
@@ -1488,8 +1531,8 @@
 
         if (!isReveal) {
           dom.adminQStatusNote.textContent = isMini
-            ? "📱 Öğrenciler şu anda telefonlarında görsel mini oyunu çözüyor! Herkes tamamladığında veya süre bitince sonuç otomatik açılır."
-            : "📱 4 seçenek her öğrencinin telefonunda karıştırılmış olarak gösteriliyor. Herkes cevapladığında veya süre bitince cevap otomatik açılır.";
+            ? "Öğrenciler şu anda telefonlarında etkileşimli mini oyunu çözüyor. Herkes tamamladığında veya süre bitince sonuç otomatik açılır."
+            : "4 seçenek her öğrencinin telefonunda karıştırılmış olarak gösteriliyor. Herkes cevapladığında veya süre bitince cevap otomatik açılır.";
           dom.adminRevealGrid.classList.add("hidden");
 
           const autoKey = `${room.roomCode}:${qIdx}`;
@@ -1504,8 +1547,8 @@
           }
         } else {
           dom.adminQStatusNote.textContent = isLastRound
-            ? "🏁 Son aşama tamamlandı! Final podyumunu açmak için 'Oyunu Bitir / Sonuçları Göster' butonuna basın."
-            : "✅ Sonuç açıklandı! Sınıfı ilerletmek için 'Sonraki Soru' butonuna basın.";
+            ? "Son aşama tamamlandı. Final podyumunu açmak için 'Oyunu Bitir / Sonuçları Göster' butonuna basın."
+            : "Sonuç açıklandı. Sınıfı ilerletmek için 'Sonraki Soru' butonuna basın.";
           dom.adminRevealGrid.classList.remove("hidden");
 
           const revealKey = `${room.roomCode}:${qIdx}`;
@@ -1527,7 +1570,7 @@
     // 3. FİNAL PODYUM AŞAMASI
     else if (room.status === "finished") {
       dom.adminRoomStatusPill.className = "room-state-pill state-finished";
-      dom.adminRoomStatusPill.textContent = "🏁 Oyun Tamamlandı";
+      dom.adminRoomStatusPill.textContent = "Oyun Tamamlandı";
 
       dom.btnStartRoom.classList.add("hidden");
       dom.btnRevealAnswer.classList.add("hidden");
@@ -1569,7 +1612,10 @@
       const company = createEl("span", "lobby-chip-company", p.companyName);
       company.title = p.companyName || "";
       top.appendChild(company);
-      top.appendChild(createEl("span", "lobby-chip-status chip-waiting", "Hazır ✓"));
+      const statusPill = createEl("span", "lobby-chip-status chip-waiting");
+      statusPill.appendChild(makeIcon("check", 12));
+      statusPill.appendChild(createEl("span", "", "Hazır"));
+      top.appendChild(statusPill);
 
       const player = createEl("span", "lobby-chip-player", p.playerName);
       player.title = p.playerName || "";
@@ -1595,8 +1641,7 @@
 
       const left = createEl("div", "top5-left");
       const rankCls = rank <= 3 ? `top-${rank}` : "";
-      const rankText = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
-      left.appendChild(createEl("span", `rank-pill ${rankCls}`, rankText));
+      left.appendChild(createEl("span", `rank-pill ${rankCls}`, `#${rank}`));
 
       const names = createEl("div", "top5-names");
       names.appendChild(createEl("span", "top5-company", p.companyName));
@@ -1630,8 +1675,7 @@
 
       const tdRank = createEl("td", "rank-cell");
       const rankCls = rank <= 3 ? `top-${rank}` : "";
-      const rankLabel = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
-      tdRank.appendChild(createEl("span", `rank-pill ${rankCls}`, rankLabel));
+      tdRank.appendChild(createEl("span", `rank-pill ${rankCls}`, `#${rank}`));
 
       const tdCompany = createEl("td", "cell-company", entry.companyName);
       const tdPlayer = createEl("td", "cell-player", entry.playerName);
@@ -1658,15 +1702,31 @@
   function renderPodium(entries, totalRounds) {
     clearChildren(dom.podiumContainer);
     const slots = [
-      { rank: 1, medal: "👑", entry: entries[0] },
-      { rank: 2, medal: "🥈", entry: entries[1] },
-      { rank: 3, medal: "🥉", entry: entries[2] }
+      { rank: 1, label: "1. SIRA", entry: entries[0] },
+      { rank: 2, label: "2. SIRA", entry: entries[1] },
+      { rank: 3, label: "3. SIRA", entry: entries[2] }
     ];
 
-    slots.forEach(({ rank, medal, entry }) => {
+    slots.forEach(({ rank, label, entry }) => {
+      const visual = createEl("div", "podium-visual");
+      if (rank === 1) {
+        const img = document.createElement("img");
+        img.src = "assets/trophy-podium.png";
+        img.alt = "1. Sıra Kupası";
+        img.className = "podium-trophy-img";
+        img.width = 64;
+        img.height = 64;
+        visual.appendChild(img);
+      } else {
+        const badge = createEl("div", `podium-rank-badge rank-badge-${rank}`);
+        badge.appendChild(makeIcon("award", 24));
+        visual.appendChild(badge);
+      }
+
       if (!entry) {
         const emptyCard = createEl("div", `podium-card rank-${rank} podium-empty`);
-        emptyCard.appendChild(createEl("span", "podium-medal", medal));
+        emptyCard.appendChild(visual);
+        emptyCard.appendChild(createEl("span", "podium-rank-label", label));
         emptyCard.appendChild(createEl("span", "podium-player", `${rank}. Sıra Boş`));
         dom.podiumContainer.appendChild(emptyCard);
         return;
@@ -1674,7 +1734,8 @@
 
       const acc = Math.round(((Number(entry.correctCount) || 0) / totalRounds) * 100);
       const card = createEl("div", `podium-card rank-${rank}`);
-      card.appendChild(createEl("span", "podium-medal", medal));
+      card.appendChild(visual);
+      card.appendChild(createEl("span", "podium-rank-label", label));
       const compEl = createEl("div", "podium-company", entry.companyName);
       compEl.title = entry.companyName || "";
       const plyEl = createEl("div", "podium-player", entry.playerName);
@@ -1952,9 +2013,9 @@
       const url = getQrJoinUrl(state.adminRoomCode);
       try {
         await navigator.clipboard.writeText(url);
-        dom.btnCopyLink.textContent = "✅ Link Kopyalandı!";
+        if (dom.copyLinkLabel) dom.copyLinkLabel.textContent = "Link Kopyalandı!";
         setTimeout(() => {
-          dom.btnCopyLink.textContent = "📋 Katılım Linkini Kopyala";
+          if (dom.copyLinkLabel) dom.copyLinkLabel.textContent = "Katılım Linkini Kopyala";
         }, 1800);
       } catch (_) {
         window.prompt("Katılım linkini kopyalayın:", url);
@@ -1973,6 +2034,9 @@
 
   // ---------- Başlatma ----------
   function bootstrap() {
+    if (window.IconSystem && typeof window.IconSystem.hydrateIcons === "function") {
+      window.IconSystem.hydrateIcons(document);
+    }
     syncSoundIcon();
     bindEvents();
     window.RoomStore.subscribeStatus(applyConnectionStatus);
