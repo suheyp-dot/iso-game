@@ -84,6 +84,10 @@
     scenarioDept: document.getElementById("scenario-dept"),
     difficultyBadge: document.getElementById("difficulty-badge"),
     scenarioText: document.getElementById("scenario-text"),
+    mgHeaderBar: document.getElementById("mg-header-bar"),
+    mgHeaderTitle: document.getElementById("mg-header-title"),
+    mgHeaderTimer: document.getElementById("mg-header-timer"),
+    mgHeaderGoal: document.getElementById("mg-header-goal"),
     playerLockedBar: document.getElementById("player-locked-bar"),
     playerRevealCard: document.getElementById("player-reveal-card"),
     revealIcon: document.getElementById("reveal-icon"),
@@ -489,6 +493,10 @@
       dom.timerSeconds.textContent = "0";
       dom.timerWidget.classList.remove("warn", "danger");
       dom.timerBarFill.classList.remove("warn", "danger");
+      if (dom.mgHeaderTimer) {
+        dom.mgHeaderTimer.textContent = "0 sn";
+        dom.mgHeaderTimer.classList.remove("warn", "danger");
+      }
       return;
     }
 
@@ -500,6 +508,9 @@
     dom.timerRing.style.strokeDashoffset = String(TIMER_CIRCUMFERENCE * (1 - ratio));
     dom.timerBarFill.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
     dom.timerSeconds.textContent = String(secLeft);
+    if (dom.mgHeaderTimer) {
+      dom.mgHeaderTimer.textContent = `${secLeft} sn`;
+    }
 
     const hasAnswered = Boolean(state.localSelectedText || state.localMiniGameDone);
     if (secLeft <= 10 && secLeft > 0) {
@@ -507,6 +518,10 @@
       dom.timerWidget.classList.remove("warn");
       dom.timerBarFill.classList.add("danger");
       dom.timerBarFill.classList.remove("warn");
+      if (dom.mgHeaderTimer) {
+        dom.mgHeaderTimer.classList.add("danger");
+        dom.mgHeaderTimer.classList.remove("warn");
+      }
       if (secLeft <= 3 && !hasAnswered && state.lastTickSecond !== secLeft) {
         state.lastTickSecond = secLeft;
         window.SoundEngine.playTick(true);
@@ -516,9 +531,16 @@
       dom.timerWidget.classList.remove("danger");
       dom.timerBarFill.classList.add("warn");
       dom.timerBarFill.classList.remove("danger");
+      if (dom.mgHeaderTimer) {
+        dom.mgHeaderTimer.classList.add("warn");
+        dom.mgHeaderTimer.classList.remove("danger");
+      }
     } else {
       dom.timerWidget.classList.remove("warn", "danger");
       dom.timerBarFill.classList.remove("warn", "danger");
+      if (dom.mgHeaderTimer) {
+        dom.mgHeaderTimer.classList.remove("warn", "danger");
+      }
     }
   }
 
@@ -823,6 +845,7 @@
 
     dom.scenarioCard.classList.remove("shake-breach", "is-minigame-card");
     dom.scenarioCard.parentElement.classList.remove("is-minigame-stage-wrap");
+    if (dom.mgHeaderBar) dom.mgHeaderBar.classList.add("hidden");
     if (views.game) views.game.classList.remove("mode-minigame");
     dom.playerLockedBar.classList.add("hidden");
     dom.playerRevealCard.classList.add("hidden");
@@ -857,6 +880,14 @@
     dom.difficultyBadge.className = "difficulty-badge diff-minigame";
     dom.difficultyBadge.textContent = `MİNİ OYUN • +${mg.basePoints} Puan`;
     dom.scenarioText.textContent = mg.title;
+
+    if (dom.mgHeaderBar) {
+      dom.mgHeaderBar.classList.remove("hidden");
+      dom.mgHeaderTitle.textContent = mg.title;
+      dom.mgHeaderGoal.textContent = mg.goal || mg.brief;
+      const initSec = Math.ceil(getRemainingQuestionMs(room) / 1000) || mg.durationSec || 45;
+      dom.mgHeaderTimer.textContent = `${initSec} sn`;
+    }
 
     dom.scenarioCard.classList.remove("shake-breach");
     dom.scenarioCard.classList.add("is-minigame-card");

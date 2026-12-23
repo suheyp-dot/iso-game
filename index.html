@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B1120" />
+  <meta name="theme-color" content="#F8FAFC" />
   <title>Şirketi Kurtar! – ISO 27001 Güvenlik Müfettişi</title>
 
   <!-- Modern Türkçe Destekli Fontlar (Inter, Plus Jakarta Sans, JetBrains Mono) -->
@@ -17,12 +17,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Yumuşak Radyal Arka Plan Işığı -->
-  <div class="bg-ambient" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
-
-  <!-- Veri Sızıntısı Kırmızı Ekran Parlaması -->
+  <!-- Veri Sızıntısı Uyarı Katmanı -->
   <div id="breach-overlay" class="breach-overlay" aria-hidden="true">
     <div class="breach-alert-pill">🚨 VERİ SIZINTISI / GÜVENLİK İHLALİ!</div>
   </div>
@@ -76,46 +71,21 @@
          ==================================================================== -->
     <section id="view-onboarding" class="view view-center">
       <div class="onboarding-card glass-card">
-        <div class="hero-badge">
-          <span class="pulse-dot"></span>
-          ISO/IEC 27001 EK-A SENKRONİZE SINIF OYUNU
-        </div>
-
         <div class="hero-emblem" aria-hidden="true">
-          <div class="emblem-ring"></div>
-          <span class="emblem-shield">🛡️</span>
+          <svg class="emblem-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
         </div>
 
-        <h1 class="hero-title">Şirketi Kurtar!</h1>
-        <p class="hero-subtitle">ISO 27001 Güvenlik Müfettişi</p>
+        <div class="hero-heading-group">
+          <h1 class="hero-title">Şirketi Kurtar!</h1>
+          <p class="hero-subtitle">ISO 27001 Güvenlik Müfettişi</p>
+        </div>
+
         <p class="hero-desc">
-          Projeksiyondaki QR kodu okut veya oda kodunu girerek lobiye katıl.
-          Yönetici oyunu başlattığında <strong>12 iş yeri krizi</strong> tüm telefonlarda eş zamanlı açılır!
+          Oda kodunu girerek sınıfa katıl. Yönetici başlattığında krizler ve mini oyunlar tüm ekranlarda eş zamanlı açılır.
         </p>
-
-        <div class="rules-strip">
-          <div class="rule-chip">
-            <span class="rule-icon">📈</span>
-            <div>
-              <strong>3 Zorluk Katmanı</strong>
-              <small>100 / 150 / 250 Puan</small>
-            </div>
-          </div>
-          <div class="rule-chip">
-            <span class="rule-icon">🛡️</span>
-            <div>
-              <strong>3 Doğru Seri</strong>
-              <small>Güvenlik Kalkanı</small>
-            </div>
-          </div>
-          <div class="rule-chip">
-            <span class="rule-icon">⏱️</span>
-            <div>
-              <strong>45–65 sn</strong>
-              <small>+50 Hız Bonusu</small>
-            </div>
-          </div>
-        </div>
 
         <!-- QR / Oda Kodu Durum Bildirimi -->
         <div id="onboarding-room-banner" class="room-status-banner hidden" role="status"></div>
@@ -160,7 +130,7 @@
               autocomplete="organization"
               required
             />
-            <small class="input-hint">Yalnızca harf, rakam ve boşluk (en fazla 25 karakter).</small>
+            <small class="input-hint">Harf, rakam ve boşluk (en fazla 25 karakter).</small>
           </div>
 
           <p id="form-error" class="form-error hidden" role="alert"></p>
@@ -171,13 +141,7 @@
           </button>
         </form>
 
-        <div class="scope-footer">
-          <span>Kapsam:</span>
-          <code>A.9.3.1</code>
-          <code>A.9.4.1–2</code>
-          <code>A.13.2.1–4</code>
-          <code>A.14.2.7–9</code>
-        </div>
+        <p class="onboarding-meta-line">3 Zorluk Katmanı • 3 Seri Kalkan • +50 Hız Bonusu</p>
       </div>
     </section>
 
@@ -286,7 +250,7 @@
           <div id="question-dots" class="question-dots" aria-hidden="true"></div>
         </div>
 
-        <!-- Vaka Kartı -->
+        <!-- Vaka Kartı / Mini Oyun Tek Kompakt Başlık Çubuğu -->
         <div id="scenario-stage" class="scenario-stage">
           <article id="scenario-card" class="scenario-card glass-card">
             <div class="timer-bar-track" aria-hidden="true">
@@ -300,6 +264,15 @@
               <span id="difficulty-badge" class="difficulty-badge diff-easy">
                 KOLAY • +100 Puan
               </span>
+            </div>
+
+            <!-- Mini Oyun Tek Kompakt Başlık Barı: [Başlık] + [Süre] + [1 Satır Hedef] -->
+            <div id="mg-header-bar" class="mg-header-bar hidden">
+              <div class="mg-header-top">
+                <h2 id="mg-header-title" class="mg-header-title">Mini Oyun</h2>
+                <span id="mg-header-timer" class="mg-header-timer">45 sn</span>
+              </div>
+              <p id="mg-header-goal" class="mg-header-goal">Görev yükleniyor...</p>
             </div>
 
             <p id="scenario-text" class="scenario-text">

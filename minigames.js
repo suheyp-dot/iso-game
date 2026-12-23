@@ -3,7 +3,7 @@
  *  5 ETKİLEŞİMLİ, MOBİL ÖNCELİKLİ GÖRSEL MİNİ OYUN MODÜLÜ
  *  - Tamamen dokunmatik uyumlu (tap-to-rotate / tap-to-select / tap-to-place)
  *  - Temiz inline SVG (createElementNS) + Sıfır innerHTML (Sıkı XSS koruması)
- *  - Sıfır kafa karışıklığı: Her oyunda 1 satır Türkçe yönerge hapı & yüksek kontrast
+ *  - 4×4 Şirket(ÜST) → Banka(ALT) doğrulanmış Boru Ağı + 2 Güvenlik Duvarı engeli
  *  - Web Audio API ses efektleri ile entegre
  * ============================================================================
  */
@@ -29,25 +29,23 @@
     while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  function createInstructionPill(text) {
-    const pill = el("div", "mg-instruction-pill");
-    pill.setAttribute("role", "note");
-    pill.appendChild(el("span", "mg-instruction-text", text));
-    return pill;
-  }
-
-  function seededShuffle(items, seedStr) {
+  function makePrng(seedStr) {
     let seed = 2166136261 >>> 0;
-    for (let i = 0; i < seedStr.length; i++) {
-      seed ^= seedStr.charCodeAt(i);
+    const str = String(seedStr || "iso27001");
+    for (let i = 0; i < str.length; i++) {
+      seed ^= str.charCodeAt(i);
       seed = Math.imul(seed, 16777619) >>> 0;
     }
-    function nextRand() {
+    return function nextRand() {
       seed = (seed + 0x6d2b79f5) >>> 0;
       let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
+    };
+  }
+
+  function seededShuffle(items, seedStr) {
+    const nextRand = makePrng(seedStr);
     const arr = [...items];
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(nextRand() * (i + 1));
@@ -57,22 +55,23 @@
   }
 
   // ==========================================================================
-  //  MİNİ OYUN META VERİLERİ
+  //  MİNİ OYUN META VERİLERİ (Tek Kısa Hedef Satırı dahil)
   // ==========================================================================
   const MINI_GAMES = [
     {
       id: "mg-pipe",
       type: "minigame",
       title: "Ağ Şifreleme Yapbozu",
+      goal: "Boruları döndürerek üstteki Şirket'ten alttaki Banka'ya kesintisiz hat kur.",
       controlCode: "A.13.2.1",
       controlTitle: "Bilgi Transfer Politikaları ve Prosedürleri",
       department: "Ağ Güvenliği Operasyonu",
       icon: "🔌",
-      durationSec: 45,
-      basePoints: 200,
+      durationSec: 55,
+      basePoints: 220,
       maxSpeedBonus: 100,
       brief:
-        "Şirket sunucusundan Banka merkezine kesintisiz ve şifreli bir veri tüneli kur! Boru parçalarına dokunarak 90° döndür ve yeşil hattı tamamla.",
+        "Şirket girişinden (üst) Banka çıkışına (alt) engellerin etrafından şifreli bir veri tüneli kur!",
       revealSummary:
         "Şirket → Banka şifreli tüneli kesintisiz bağlandı! Hassas veri transferleri her zaman şifreli ve onaylı ağ yollarından yapılmalıdır.",
       explanation:
@@ -82,6 +81,7 @@
       id: "mg-office",
       type: "minigame",
       title: "Ofis Güvenlik Denetimi",
+      goal: "Ofisteki 6 güvenlik açığına dokun; gelen sahte bildirimleri Sil & Bildir ile engelle.",
       controlCode: "A.9.3.1 • A.9.4.1–2 • A.13.2.1–4",
       controlTitle: "Ofis Güvenlik Denetimi & Oltalama Savunması",
       department: "Büyük Ofis Denetimi",
@@ -90,7 +90,7 @@
       basePoints: 600,
       maxSpeedBonus: 80,
       brief:
-        "75 saniyede ofisteki 6 kritik ISO 27001 güvenlik açığını bulup kapat (+100 Puan/Açık)! Ekrana düşen sahte ödül ve oltalama tuzaklarına kanma: Sil & Bildir (+75 Puan)!",
+        "75 saniyede ofisteki 6 kritik ISO 27001 güvenlik açığını bulup kapat (+100 Puan/Açık) ve sahte bildirimleri engelle (+75 Puan)!",
       revealSummary:
         "6 Kritik Açık: 1) Parola Post-it (A.9.3.1), 2) Kilitsiz Ekran (A.9.4.2), 3) Şifresiz USB (A.13.2.1), 4) Açık İK Maaş Dosyası (A.9.4.1), 5) Kişisel WhatsApp Web (A.13.2.3), 6) İmzasız Stajyer NDA (A.13.2.4) + Oltalama Tuzakları!",
       explanation:
@@ -100,6 +100,7 @@
       id: "mg-server",
       type: "minigame",
       title: "Sunucu & Yedekleme Mimarisi",
+      goal: "Aşağıdan ekipman seç, doğru odaya yerleştir ve yangın tatbikatını başlat.",
       controlCode: "Fiziksel & Teknik Güvenlik",
       controlTitle: "Sunucu Koruması ve Uzak Yedekleme (Off-site Backup)",
       department: "Altyapı & İş Sürekliliği",
@@ -108,7 +109,7 @@
       basePoints: 220,
       maxSpeedBonus: 50,
       brief:
-        "4 kritik ekipmanı doğru bölgelere yerleştirip 'Sistemi Test Et' ile yangın tatbikatını başlat! Önce bir ekipmana, sonra hedef bölgeye dokun.",
+        "4 kritik ekipmanı doğru bölgelere yerleştirip 'Sistemi Test Et' ile yangın tatbikatını başlat!",
       revealSummary:
         "Doğru Mimari: Ana Sunucu + Yangın Söndürme Sistemi + Biyometrik Kilit → Ana Sunucu Odası'nda; Yedekleme (Backup) → Uzak Yedekleme Merkezi'nde (Off-site) olmalıdır.",
       explanation:
@@ -118,6 +119,7 @@
       id: "mg-pipeline",
       type: "minigame",
       title: "Güvenli Yayın Hattı",
+      goal: "3 güvenlik kapısını doğru ISO 27001 sırasıyla (1 → 2 → 3) yerleştir.",
       controlCode: "A.14.2.7 – A.14.2.9",
       controlTitle: "Dış Geliştirme, Güvenlik Testi ve Kabul Testi Sırası",
       department: "Güvenli Yazılım Yaşam Döngüsü",
@@ -126,7 +128,7 @@
       basePoints: 200,
       maxSpeedBonus: 50,
       brief:
-        "Dış geliştirme ile Canlıya Al arasına 3 güvenlik kapısını doğru ISO 27001 sırasıyla yerleştir! Kartlara dokunarak 1 → 2 → 3 sırasını kur.",
+        "Dış Kod ile Canlıya Al arasına 3 güvenlik kapısını doğru ISO 27001 sırasıyla yerleştir!",
       revealSummary:
         "Doğru Sıra: 1. Kod İnceleme (A.14.2.7) → 2. Güvenlik Testi / Pentest (A.14.2.8) → 3. Kabul Testi / UAT (A.14.2.9) → Canlıya Al.",
       explanation:
@@ -136,6 +138,7 @@
       id: "mg-phishing",
       type: "minigame",
       title: "Hızlı Oltalama Avcısı",
+      goal: "Mesajı incele: oltalama ise Engelle, güvenli kurumsal ileti ise Güvenli seç.",
       controlCode: "A.13.2.3",
       controlTitle: "Elektronik Mesajlaşma Güvenliği",
       department: "Siber Savunma Merkezi (SOC)",
@@ -144,7 +147,7 @@
       basePoints: 200,
       maxSpeedBonus: 50,
       brief:
-        "Gelen 5 mesajı hızla analiz et! Güvenli kurumsal iletileri onayla (Güvenli ✅), oltalama ve yetkisiz veri taleplerini engelle (Engelle 🛡️).",
+        "Gelen 5 mesajı hızla analiz et! Güvenli iletileri onayla, oltalama ve yetkisiz talepleri engelle.",
       revealSummary:
         "Şüpheli alan adları (banka-giris99.xyz), kişisel WhatsApp T.C. kimlik talepleri ve Gmail üzerinden parola/2FA istekleri engellenmeli; yalnızca kurum onaylı şifreli kanallar kullanılmalıdır.",
       explanation:
@@ -153,66 +156,162 @@
   ];
 
   // ==========================================================================
-  //  1. AĞ ŞİFRELEME YAPBOZU (3×3 DÖNDÜRÜLEBİLİR SVG BORU AĞI — A.13.2.1)
+  //  1. AĞ ŞİFRELEME YAPBOZU (4×4 • TOP(0,0) → BOTTOM(3,3) • 2 ENGEL)
   // ==========================================================================
-  // Portlar: 0 = Kuzey (N), 1 = Doğu (E), 2 = Güney (S), 3 = Batı (W)
+  // Portlar (Saat Yönünde): 0 = ÜST (TOP), 1 = SAĞ (RIGHT), 2 = ALT (BOTTOM), 3 = SOL (LEFT)
+  const PIPE_GRID_SIZE = 4;
+  const PIPE_DIRS = [
+    { port: 0, opp: 2, dr: -1, dc: 0 }, // TOP
+    { port: 1, opp: 3, dr: 0, dc: 1 },  // RIGHT
+    { port: 2, opp: 0, dr: 1, dc: 0 },  // BOTTOM
+    { port: 3, opp: 1, dr: 0, dc: -1 }  // LEFT
+  ];
+
+  // Taban Portlar (rot = 0) — SVG geometrisi ile birebir eşleşir
   const PIPE_BASE_PORTS = {
-    straight: [1, 3], // E-W
-    corner: [1, 2],   // E-S
-    tee: [0, 1, 2]    // N-E-S
+    straight: [0, 2],  // TOP - BOTTOM (dikey)
+    corner: [0, 1],    // TOP - RIGHT
+    tee: [0, 1, 2],    // TOP - RIGHT - BOTTOM
+    blocked: []        // Kilitli Güvenlik Duvarı engeli
   };
 
+  const BLOCKED_PAIRS = [
+    [
+      [0, 2],
+      [2, 1]
+    ],
+    [
+      [1, 1],
+      [2, 2]
+    ],
+    [
+      [1, 0],
+      [2, 3]
+    ],
+    [
+      [0, 1],
+      [2, 2]
+    ],
+    [
+      [1, 2],
+      [3, 1]
+    ],
+    [
+      [1, 1],
+      [3, 2]
+    ]
+  ];
+
   function getRotatedPorts(type, rot) {
-    const base = PIPE_BASE_PORTS[type] || [1, 3];
+    if (type === "blocked") return [];
+    const base = PIPE_BASE_PORTS[type];
+    if (!base) return [];
     const r = ((rot % 4) + 4) % 4;
     return base.map((p) => (p + r) % 4);
   }
 
-  function createPipeGridInitial() {
-    // 3x3 ızgara: Şirket (0,0 Batı) -> Banka (2,2 Doğu) garanti çözülebilir düzen
-    // Çözüm yolu: (0,0) E-W -> (0,1) W-S -> (1,1) N-E -> (1,2) W-S -> (2,2) N-E
-    return [
-      { row: 0, col: 0, type: "straight", rot: 1 },
-      { row: 0, col: 1, type: "corner", rot: 3 },
-      { row: 0, col: 2, type: "corner", rot: 2 },
-      { row: 1, col: 0, type: "tee", rot: 0 },
-      { row: 1, col: 1, type: "corner", rot: 1 },
-      { row: 1, col: 2, type: "corner", rot: 0 },
-      { row: 2, col: 0, type: "corner", rot: 1 },
-      { row: 2, col: 1, type: "straight", rot: 1 },
-      { row: 2, col: 2, type: "corner", rot: 2 }
-    ];
+  function directionBetween(fromR, fromC, toR, toC) {
+    const dr = toR - fromR;
+    const dc = toC - fromC;
+    if (dr === -1 && dc === 0) return 0; // TOP
+    if (dr === 0 && dc === 1) return 1;  // RIGHT
+    if (dr === 1 && dc === 0) return 2;  // BOTTOM
+    if (dr === 0 && dc === -1) return 3; // LEFT
+    return -1;
+  }
+
+  function pipeSpecForPorts(pA, pB) {
+    const min = Math.min(pA, pB);
+    const max = Math.max(pA, pB);
+    const key = `${min},${max}`;
+    if (key === "0,2") return { type: "straight", solutionRot: 0 };
+    if (key === "1,3") return { type: "straight", solutionRot: 1 };
+    if (key === "0,1") return { type: "corner", solutionRot: 0 };
+    if (key === "1,2") return { type: "corner", solutionRot: 1 };
+    if (key === "2,3") return { type: "corner", solutionRot: 2 };
+    if (key === "0,3") return { type: "corner", solutionRot: 3 };
+    return { type: "straight", solutionRot: 0 };
+  }
+
+  function findWindingPath(blockedSet, rand) {
+    const startIdx = 0;
+    const endIdx = PIPE_GRID_SIZE * PIPE_GRID_SIZE - 1;
+    const visited = new Set([startIdx]);
+    const path = [startIdx];
+    let bestPath = null;
+    let steps = 0;
+
+    function dfs(idx) {
+      if (bestPath && bestPath.length >= 10) return;
+      if (++steps > 800) return;
+      if (idx === endIdx) {
+        if (!bestPath || path.length > bestPath.length) {
+          bestPath = [...path];
+        }
+        return;
+      }
+
+      const r = Math.floor(idx / PIPE_GRID_SIZE);
+      const c = idx % PIPE_GRID_SIZE;
+      const dirs = [...PIPE_DIRS];
+      for (let i = dirs.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+      }
+
+      for (const d of dirs) {
+        const nr = r + d.dr;
+        const nc = c + d.dc;
+        if (nr < 0 || nr >= PIPE_GRID_SIZE || nc < 0 || nc >= PIPE_GRID_SIZE) continue;
+        const nIdx = nr * PIPE_GRID_SIZE + nc;
+        if (blockedSet.has(nIdx) || visited.has(nIdx)) continue;
+
+        visited.add(nIdx);
+        path.push(nIdx);
+        dfs(nIdx);
+        path.pop();
+        visited.delete(nIdx);
+        if (bestPath && bestPath.length >= 10) return;
+      }
+    }
+
+    dfs(startIdx);
+    return bestPath;
   }
 
   function evaluatePipeNetwork(cells) {
+    const size = Math.round(Math.sqrt(cells.length)) || PIPE_GRID_SIZE;
+    const endIdx = size * size - 1;
     const energized = new Set();
-    const startPorts = getRotatedPorts(cells[0].type, cells[0].rot);
-    if (!startPorts.includes(3)) {
+
+    // KRİTİK KURAL: (0,0) hücresi YALNIZCA açık bir ÜST (TOP = 0) portu varsa yeşil yanar!
+    const startCell = cells[0];
+    if (!startCell || startCell.type === "blocked") {
+      return { energized, solved: false };
+    }
+    const startPorts = getRotatedPorts(startCell.type, startCell.rot);
+    if (!startPorts.includes(0)) {
       return { energized, solved: false };
     }
 
     const queue = [0];
     energized.add(0);
-    const dirs = [
-      { port: 0, opp: 2, dr: -1, dc: 0 },
-      { port: 1, opp: 3, dr: 0, dc: 1 },
-      { port: 2, opp: 0, dr: 1, dc: 0 },
-      { port: 3, opp: 1, dr: 0, dc: -1 }
-    ];
 
     while (queue.length > 0) {
       const idx = queue.shift();
       const cell = cells[idx];
       const ports = getRotatedPorts(cell.type, cell.rot);
 
-      for (const d of dirs) {
+      for (const d of PIPE_DIRS) {
         if (!ports.includes(d.port)) continue;
         const nr = cell.row + d.dr;
         const nc = cell.col + d.dc;
-        if (nr < 0 || nr > 2 || nc < 0 || nc > 2) continue;
-        const nIdx = nr * 3 + nc;
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+        const nIdx = nr * size + nc;
         if (energized.has(nIdx)) continue;
-        const nPorts = getRotatedPorts(cells[nIdx].type, cells[nIdx].rot);
+        const neighbor = cells[nIdx];
+        if (!neighbor || neighbor.type === "blocked") continue;
+        const nPorts = getRotatedPorts(neighbor.type, neighbor.rot);
         if (nPorts.includes(d.opp)) {
           energized.add(nIdx);
           queue.push(nIdx);
@@ -220,9 +319,101 @@
       }
     }
 
-    const endPorts = getRotatedPorts(cells[8].type, cells[8].rot);
-    const solved = energized.has(8) && endPorts.includes(1);
+    // KRİTİK KURAL: Çözüm YALNIZCA (3,3) hücresine ulaşılıp ALT (BOTTOM = 2) portu açık olduğunda geçerlidir!
+    const endCell = cells[endIdx];
+    const endPorts =
+      endCell && endCell.type !== "blocked" ? getRotatedPorts(endCell.type, endCell.rot) : [];
+    const solved = energized.has(endIdx) && endPorts.includes(2);
     return { energized, solved };
+  }
+
+  function createPipeGridInitial(seedStr) {
+    const rand = makePrng(seedStr || `pipe_${Date.now()}_${Math.random()}`);
+    const pair = BLOCKED_PAIRS[Math.floor(rand() * BLOCKED_PAIRS.length)];
+    const blockedSet = new Set(pair.map(([r, c]) => r * PIPE_GRID_SIZE + c));
+
+    let path = findWindingPath(blockedSet, rand);
+    // Garanti yedek yol (herhangi bir uç durumda)
+    if (!path || path.length < 7) {
+      blockedSet.clear();
+      blockedSet.add(1 * PIPE_GRID_SIZE + 1);
+      blockedSet.add(2 * PIPE_GRID_SIZE + 2);
+      path = [0, 4, 8, 12, 13, 14, 10, 11, 15];
+    }
+
+    const pathSpecByIdx = new Map();
+    for (let i = 0; i < path.length; i++) {
+      const idx = path[i];
+      const r = Math.floor(idx / PIPE_GRID_SIZE);
+      const c = idx % PIPE_GRID_SIZE;
+      const inPort =
+        i === 0
+          ? 0 // TOP girişi (🏢 Şirket doğrudan (0,0) üstünde)
+          : directionBetween(r, c, Math.floor(path[i - 1] / PIPE_GRID_SIZE), path[i - 1] % PIPE_GRID_SIZE);
+      const outPort =
+        i === path.length - 1
+          ? 2 // BOTTOM çıkışı (🏦 Banka doğrudan (3,3) altında)
+          : directionBetween(r, c, Math.floor(path[i + 1] / PIPE_GRID_SIZE), path[i + 1] % PIPE_GRID_SIZE);
+
+      pathSpecByIdx.set(idx, pipeSpecForPorts(inPort, outPort));
+    }
+
+    const decoyTypes = ["corner", "straight", "corner", "tee"];
+    const cells = [];
+
+    for (let idx = 0; idx < PIPE_GRID_SIZE * PIPE_GRID_SIZE; idx++) {
+      const row = Math.floor(idx / PIPE_GRID_SIZE);
+      const col = idx % PIPE_GRID_SIZE;
+
+      if (blockedSet.has(idx)) {
+        cells.push({ row, col, type: "blocked", rot: 0, solutionRot: 0 });
+      } else if (pathSpecByIdx.has(idx)) {
+        const spec = pathSpecByIdx.get(idx);
+        cells.push({ row, col, type: spec.type, rot: spec.solutionRot, solutionRot: spec.solutionRot });
+      } else {
+        const dType = decoyTypes[Math.floor(rand() * decoyTypes.length)];
+        const dRot = Math.floor(rand() * 4);
+        cells.push({ row, col, type: dType, rot: dRot, solutionRot: dRot });
+      }
+    }
+
+    // 1. Önce çözüm yolunun 100% çalıştığını doğrula
+    const verifySolved = evaluatePipeNetwork(cells);
+    if (!verifySolved.solved) {
+      throw new Error("Pipe puzzle solution verification failed");
+    }
+
+    // 2. Şimdi tüm döndürülebilir parçaları karıştır (başlangıçta ASLA çözülmüş başlamasın)
+    const endIdx = PIPE_GRID_SIZE * PIPE_GRID_SIZE - 1;
+    cells.forEach((cell, idx) => {
+      if (cell.type === "blocked") return;
+
+      if (idx === 0) {
+        // (0,0) başlangıçta TOP (0) portu kapalı olarak başlasın (örn. yatay boru -> yeşil yanmaz)
+        const nonTopRots = [0, 1, 2, 3].filter((r) => !getRotatedPorts(cell.type, r).includes(0));
+        cell.rot = nonTopRots[Math.floor(rand() * nonTopRots.length)];
+      } else if (idx === endIdx) {
+        // (3,3) başlangıçta BOTTOM (2) portu kapalı olarak başlasın
+        const nonBottomRots = [0, 1, 2, 3].filter((r) => !getRotatedPorts(cell.type, r).includes(2));
+        cell.rot = nonBottomRots[Math.floor(rand() * nonBottomRots.length)];
+      } else if (pathSpecByIdx.has(idx)) {
+        if (cell.type === "straight") {
+          cell.rot = rand() < 0.78 ? (cell.solutionRot + 1) % 4 : cell.solutionRot;
+        } else {
+          const offsets = [1, 2, 3];
+          cell.rot = (cell.solutionRot + offsets[Math.floor(rand() * offsets.length)]) % 4;
+        }
+      } else {
+        cell.rot = Math.floor(rand() * 4);
+      }
+    });
+
+    // Son güvenlik kontrolü: başlangıç kesinlikle çözülmüş olmasın
+    if (evaluatePipeNetwork(cells).solved) {
+      cells[0].rot = (cells[0].rot + 1) % 4;
+    }
+
+    return cells;
   }
 
   function buildPipeTileSvg(type, rot, isEnergized) {
@@ -232,32 +423,61 @@
       "aria-hidden": "true"
     });
 
-    // Köşe sabitleme noktaları (cyber-arcade panel dokusu)
-    const rivetColor = isEnergized ? "rgba(52, 211, 153, 0.45)" : "rgba(148, 163, 184, 0.22)";
-    [
-      [11, 11],
-      [89, 11],
-      [11, 89],
-      [89, 89]
-    ].forEach(([cx, cy]) => {
-      svg.appendChild(svgEl("circle", { cx: String(cx), cy: String(cy), r: "2.4", fill: rivetColor }));
-    });
+    if (type === "blocked") {
+      // Kilitli Güvenlik Duvarı / Engel Karosu (temiz mat vektör)
+      svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "100", height: "100", fill: "#F1F5F9" }));
+      // İnce diyagonal tarama çizgileri
+      for (let i = -60; i <= 140; i += 20) {
+        svg.appendChild(
+          svgEl("line", {
+            x1: String(i),
+            y1: "0",
+            x2: String(i + 100),
+            y2: "100",
+            stroke: "#E2E8F0",
+            "stroke-width": "5"
+          })
+        );
+      }
+      // Merkezi Güvenlik Duvarı / Engel Kalkanı
+      svg.appendChild(
+        svgEl("rect", {
+          x: "26",
+          y: "26",
+          width: "48",
+          height: "48",
+          rx: "12",
+          fill: "#FEF2F2",
+          stroke: "#FCA5A5",
+          "stroke-width": "3"
+        })
+      );
+      svg.appendChild(
+        svgEl("path", {
+          d: "M 41 41 L 59 59 M 59 41 L 41 59",
+          stroke: "#DC2626",
+          "stroke-width": "6",
+          "stroke-linecap": "round"
+        })
+      );
+      return svg;
+    }
 
     const g = svgEl("g", {
-      transform: `rotate(${(rot % 4) * 90} 50 50)`
+      transform: `rotate(${(((rot % 4) + 4) % 4) * 90} 50 50)`
     });
 
-    const casingStroke = isEnergized ? "#047857" : "#1E293B";
-    const mainStroke = isEnergized ? "#10B981" : "#475569";
-    const coreStroke = isEnergized ? "#A7F3D0" : "#94A3B8";
+    const outerStroke = isEnergized ? "#15803D" : "#94A3B8";
+    const innerStroke = isEnergized ? "#22C55E" : "#CBD5E1";
+    const coreStroke = isEnergized ? "#DCFCE7" : "#F8FAFC";
 
     function addPath(d) {
       g.appendChild(
         svgEl("path", {
           d,
           fill: "none",
-          stroke: casingStroke,
-          "stroke-width": "32",
+          stroke: outerStroke,
+          "stroke-width": "30",
           "stroke-linecap": "butt",
           "stroke-linejoin": "round"
         })
@@ -266,7 +486,7 @@
         svgEl("path", {
           d,
           fill: "none",
-          stroke: mainStroke,
+          stroke: innerStroke,
           "stroke-width": "22",
           "stroke-linecap": "butt",
           "stroke-linejoin": "round"
@@ -277,45 +497,35 @@
           d,
           fill: "none",
           stroke: coreStroke,
-          "stroke-width": isEnergized ? "7" : "3.5",
-          "stroke-dasharray": isEnergized ? "10 8" : "none",
+          "stroke-width": isEnergized ? "6" : "3.5",
           "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          class: isEnergized ? "pipe-flow-core" : ""
+          "stroke-linejoin": "round"
         })
       );
     }
 
     if (type === "straight") {
-      addPath("M 0 50 L 100 50");
+      // rot = 0 -> TOP (50,0) - BOTTOM (50,100)
+      addPath("M 50 0 L 50 100");
     } else if (type === "corner") {
-      addPath("M 100 50 Q 50 50 50 100");
+      // rot = 0 -> TOP (50,0) - RIGHT (100,50)
+      addPath("M 50 0 Q 50 50 100 50");
     } else if (type === "tee") {
+      // rot = 0 -> TOP (50,0) - RIGHT (100,50) - BOTTOM (50,100)
       addPath("M 50 0 L 50 100");
       addPath("M 50 50 L 100 50");
     }
 
-    // Merkez düğüm bağlantısı
     g.appendChild(
       svgEl("circle", {
         cx: "50",
         cy: "50",
-        r: "12",
-        fill: isEnergized ? "#059669" : "#1E293B",
-        stroke: isEnergized ? "#6EE7B7" : "#64748B",
-        "stroke-width": "3.5"
+        r: "10",
+        fill: isEnergized ? "#16A34A" : "#64748B",
+        stroke: isEnergized ? "#BBF7D0" : "#E2E8F0",
+        "stroke-width": "3"
       })
     );
-    if (isEnergized) {
-      g.appendChild(
-        svgEl("circle", {
-          cx: "50",
-          cy: "50",
-          r: "4.5",
-          fill: "#ECFDF5"
-        })
-      );
-    }
 
     svg.appendChild(g);
     return svg;
@@ -323,103 +533,103 @@
 
   function mountPipePuzzle(container, meta, ctx) {
     clearNode(container);
-    const cells = createPipeGridInitial();
+    const cells = createPipeGridInitial(ctx.seed);
     let moves = 0;
     let locked = ctx.locked;
 
     const root = el("div", "mg-pipe-wrap");
-
-    // 1 Satırlık Net Türkçe Yönerge Hapı
-    root.appendChild(createInstructionPill("👆 Borulara dokunarak döndür ve Şirket ile Banka'yı bağla!"));
-
-    const topBar = el("div", "mg-status-row");
-    const statusChip = el("span", "mg-chip mg-chip-cyan", "🔌 Hat Bekleniyor");
-    const movesChip = el("span", "mg-chip", "Hamle: 0");
-    topBar.appendChild(statusChip);
-    topBar.appendChild(movesChip);
-    root.appendChild(topBar);
-
     const boardFrame = el("div", "pipe-board-frame");
-    const arena = el("div", "pipe-arena");
 
-    // Sol Giriş: 🏢 ŞİRKET (3 satırlı rayda 1. satıra piksel hassasiyetinde hizalı)
-    const leftRail = el("div", "pipe-rail pipe-rail-left");
-    const startGroup = el("div", "pipe-rail-group pipe-rail-start");
+    // ÜST SATIR (4 sütunlu ızgara): Sütun 1'de doğrudan (0,0) üstünde 🏢 Şirket ↓
+    const topIo = el("div", "pipe-io-grid pipe-io-top");
+    const startWrap = el("div", "pipe-io-anchor pipe-anchor-start");
     const startBadge = el("div", "pipe-endpoint pipe-start");
     startBadge.appendChild(el("span", "pipe-ep-icon", "🏢"));
-    startBadge.appendChild(el("span", "pipe-ep-label", "ŞİRKET"));
-    const startBridge = el("div", "pipe-bridge pipe-bridge-in");
-    startBridge.appendChild(el("span", "pipe-bridge-line"));
-    startBridge.appendChild(el("span", "pipe-bridge-arrow", "▸"));
-    startGroup.appendChild(startBadge);
-    startGroup.appendChild(startBridge);
-    leftRail.appendChild(startGroup);
+    startBadge.appendChild(el("span", "pipe-ep-label", "Şirket"));
+    const startStem = el("div", "pipe-v-connector", "↓");
+    startWrap.appendChild(startBadge);
+    startWrap.appendChild(startStem);
 
-    // 3×3 Chunky Boru Izgarası
+    // Sağ üst boş alanda sade hamle sayacı (sıfır ekstra satır yüksekliği)
+    const movesLabel = el("div", "pipe-moves-inline", "Hamle: 0");
+    topIo.appendChild(startWrap);
+    topIo.appendChild(movesLabel);
+
+    // 4×4 BORU IZGARASI
     const grid = el("div", "pipe-grid");
     const tileButtons = cells.map((cell, idx) => {
-      const btn = el("button", "pipe-tile-btn");
+      const btn = el("button", cell.type === "blocked" ? "pipe-tile-btn pipe-tile-blocked" : "pipe-tile-btn");
       btn.type = "button";
-      btn.setAttribute("aria-label", `Ağ parçası ${idx + 1}, saat yönünde döndürmek için dokun`);
-      btn.addEventListener("click", () => {
-        if (locked) return;
-        cell.rot = (cell.rot + 1) % 4;
-        moves += 1;
-        movesChip.textContent = `Hamle: ${moves}`;
-        window.SoundEngine.playRotate();
-        renderBoard();
-      });
+      btn.setAttribute(
+        "aria-label",
+        cell.type === "blocked"
+          ? `Satır ${cell.row + 1} Sütun ${cell.col + 1}: Kilitli Güvenlik Duvarı engeli`
+          : `Satır ${cell.row + 1} Sütun ${cell.col + 1} boru parçası, döndürmek için dokun`
+      );
+      if (cell.type === "blocked") {
+        btn.disabled = true;
+      } else {
+        btn.addEventListener("click", () => {
+          if (locked) return;
+          cell.rot = (cell.rot + 1) % 4;
+          moves += 1;
+          movesLabel.textContent = `Hamle: ${moves}`;
+          window.SoundEngine.playRotate();
+          renderBoard();
+        });
+      }
       grid.appendChild(btn);
       return btn;
     });
 
-    // Sağ Çıkış: 🏦 BANKA (3 satırlı rayda 3. satıra piksel hassasiyetinde hizalı)
-    const rightRail = el("div", "pipe-rail pipe-rail-right");
-    const endGroup = el("div", "pipe-rail-group pipe-rail-end");
-    const endBridge = el("div", "pipe-bridge pipe-bridge-out");
-    endBridge.appendChild(el("span", "pipe-bridge-line"));
-    endBridge.appendChild(el("span", "pipe-bridge-arrow", "▸"));
+    // ALT SATIR (4 sütunlu ızgara): Sütun 4'te doğrudan (3,3) altında ↓ 🏦 Banka
+    const bottomIo = el("div", "pipe-io-grid pipe-io-bottom");
+    const endWrap = el("div", "pipe-io-anchor pipe-anchor-end");
+    const endStem = el("div", "pipe-v-connector", "↓");
     const endBadge = el("div", "pipe-endpoint pipe-end");
     endBadge.appendChild(el("span", "pipe-ep-icon", "🏦"));
-    endBadge.appendChild(el("span", "pipe-ep-label", "BANKA"));
-    endGroup.appendChild(endBridge);
-    endGroup.appendChild(endBadge);
-    rightRail.appendChild(endGroup);
+    endBadge.appendChild(el("span", "pipe-ep-label", "Banka"));
+    endWrap.appendChild(endStem);
+    endWrap.appendChild(endBadge);
 
-    arena.appendChild(leftRail);
-    arena.appendChild(grid);
-    arena.appendChild(rightRail);
-    boardFrame.appendChild(arena);
+    const statusInline = el("div", "pipe-status-inline", "Engellerin etrafından bağla");
+    bottomIo.appendChild(statusInline);
+    bottomIo.appendChild(endWrap);
+
+    boardFrame.appendChild(topIo);
+    boardFrame.appendChild(grid);
+    boardFrame.appendChild(bottomIo);
     root.appendChild(boardFrame);
 
     function renderBoard() {
       const { energized, solved } = evaluatePipeNetwork(cells);
       const startActive = energized.has(0);
+
       startBadge.classList.toggle("active", startActive);
-      startBridge.classList.toggle("active", startActive);
+      startStem.classList.toggle("active", startActive);
       endBadge.classList.toggle("active", solved);
-      endBridge.classList.toggle("active", solved);
+      endStem.classList.toggle("active", solved);
 
       if (!solved) {
-        statusChip.className = startActive ? "mg-chip mg-chip-emerald" : "mg-chip mg-chip-cyan";
-        statusChip.textContent = startActive
-          ? `⚡ Bağlı Parça: ${energized.size} — Banka'ya ulaştır!`
-          : "🔌 Şirket girişini (sol üst) bağla";
+        statusInline.className = startActive ? "pipe-status-inline is-flowing" : "pipe-status-inline";
+        statusInline.textContent = startActive
+          ? `Bağlı: ${energized.size} parça → Banka'ya ulaştır`
+          : "Önce sol üst boruyu yukarı (Şirket) hizala";
       }
 
       cells.forEach((cell, idx) => {
         const btn = tileButtons[idx];
         const isOn = energized.has(idx);
         btn.classList.toggle("energized", isOn);
-        btn.disabled = locked || solved;
+        btn.disabled = locked || solved || cell.type === "blocked";
         clearNode(btn);
         btn.appendChild(buildPipeTileSvg(cell.type, cell.rot, isOn));
       });
 
       if (solved && !locked) {
         locked = true;
-        statusChip.className = "mg-chip mg-chip-emerald";
-        statusChip.textContent = "🔐 Şifreli Tünel Kuruldu!";
+        statusInline.className = "pipe-status-inline is-solved";
+        statusInline.textContent = "Şifreli tünel tamamlandı!";
         window.SoundEngine.playPuzzleSolve();
 
         const remSec = ctx.getRemainingSec();
@@ -432,7 +642,7 @@
           basePoints: meta.basePoints,
           speedBonus,
           penalty: 0,
-          summary: `${moves} hamlede şifreli ağ hattı kuruldu!`
+          summary: `${moves} hamlede 4×4 şifreli ağ hattı kuruldu!`
         });
       }
     }
@@ -451,7 +661,7 @@
   }
 
   // ==========================================================================
-  //  2. OFİS GÜVENLİK DENETİMİ (75 sn • 6 ISO AÇIĞI + MODERN PUSH TUZAKLARI)
+  //  2. OFİS GÜVENLİK DENETİMİ (75 sn • 6 ISO AÇIĞI + APPLE/IOS PUSH TUZAKLARI)
   // ==========================================================================
   const OFFICE_HAZARDS = [
     { id: "sticky-note", code: "A.9.3.1", label: "Parola Post-it", fx: 51, fy: 23 },
@@ -517,11 +727,10 @@
     let activePopupDismissTimer = null;
     let glitchTimer = null;
 
-    // Sabit üst ekran iOS/Android push bildirim yuvası & kırmızı glitch katmanı
     const popupHost = el("div", "scam-popup-host");
     const glitchOverlay = el("div", "hack-glitch-overlay hidden");
     const glitchBox = el("div", "hack-glitch-box");
-    glitchBox.appendChild(el("div", "hack-glitch-title", "💀 HACKLENDİNİZ!"));
+    glitchBox.appendChild(el("div", "hack-glitch-title", "HACKLENDİNİZ!"));
     glitchBox.appendChild(el("div", "hack-glitch-sub", "Oltalama tuzağına düştünüz (-100 Puan)"));
     glitchOverlay.appendChild(glitchBox);
 
@@ -538,18 +747,6 @@
 
     const root = el("div", "mg-office-wrap");
 
-    // 1 Satırlık Net Türkçe Yönerge Hapı
-    root.appendChild(createInstructionPill("👆 Ofisteki 6 güvenlik açığına dokun, sahte bildirimleri engelle!"));
-
-    const topBar = el("div", "mg-status-row");
-    const foundChip = el("span", "mg-chip mg-chip-cyan", "Açıklar: 0 / 6");
-    const liveScoreChip = el("span", "mg-chip mg-chip-gold", "Tur Puanı: 0");
-    const phishStatChip = el("span", "mg-chip", "🛡️ Engellenen: 0");
-    topBar.appendChild(foundChip);
-    topBar.appendChild(liveScoreChip);
-    topBar.appendChild(phishStatChip);
-    root.appendChild(topBar);
-
     const toast = el("div", "mg-toast hidden");
     root.appendChild(toast);
 
@@ -558,16 +755,7 @@
       toast.className = `mg-toast ${isBad ? "toast-bad" : "toast-good"}`;
     }
 
-    function updateStatusChips() {
-      foundChip.textContent = `Açıklar: ${found.size} / ${OFFICE_HAZARDS.length}`;
-      const net = computeLiveScore();
-      liveScoreChip.textContent = `Tur Puanı: ${net >= 0 ? "+" : ""}${net}`;
-      liveScoreChip.className = `mg-chip ${net < 0 ? "mg-chip-coral" : "mg-chip-gold"}`;
-      phishStatChip.textContent = `🛡️ Engellenen: ${scamsBlocked}`;
-      if (scamsBlocked > 0) phishStatChip.className = "mg-chip mg-chip-emerald";
-    }
-
-    // Modern, Ferah, Çakışmasız Flat-Vector Ofis Sahnesi (viewBox 680x410)
+    // Ferah, Aydınlık Modern Flat-Vector Ofis Sahnesi (viewBox 680x410)
     const sceneWrap = el("div", "office-scene-frame");
     const floatLayer = el("div", "office-float-layer");
 
@@ -589,34 +777,30 @@
       "aria-label": "6 güvenlik açığı içeren modern ofis masası sahnesi"
     });
 
-    // Temiz Mimari Arka Plan (Duvar + Ferah Masa Yüzeyi)
-    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "680", height: "410", rx: "16", fill: "#0D1526" }));
-    // Duvar akustik panel vurgusu (sade, göz yormaz)
-    svg.appendChild(svgEl("rect", { x: "18", y: "16", width: "644", height: "194", rx: "12", fill: "#111C33", stroke: "rgba(148,163,184,0.1)", "stroke-width": "1" }));
-    // Masa yüzeyi & ön kenar
-    svg.appendChild(svgEl("rect", { x: "0", y: "218", width: "680", height: "192", fill: "#15223B" }));
-    svg.appendChild(svgEl("rect", { x: "0", y: "216", width: "680", height: "5", fill: "#233559" }));
-    // Minimal masa altı matı
-    svg.appendChild(svgEl("rect", { x: "70", y: "230", width: "592", height: "168", rx: "14", fill: "#101A2F", stroke: "rgba(148,163,184,0.08)", "stroke-width": "1" }));
+    // Temiz Gündüz Ofis Arka Planı (Duvar + Açık Ahşap/Slate Masa)
+    svg.appendChild(svgEl("rect", { x: "0", y: "0", width: "680", height: "410", rx: "14", fill: "#F1F5F9" }));
+    svg.appendChild(svgEl("rect", { x: "18", y: "14", width: "644", height: "194", rx: "12", fill: "#FFFFFF", stroke: "#E2E8F0", "stroke-width": "1.5" }));
+    // Masa yüzeyi
+    svg.appendChild(svgEl("rect", { x: "0", y: "218", width: "680", height: "192", fill: "#E2E8F0" }));
+    svg.appendChild(svgEl("rect", { x: "0", y: "216", width: "680", height: "4", fill: "#CBD5E1" }));
+    // Masa matı
+    svg.appendChild(svgEl("rect", { x: "70", y: "230", width: "592", height: "168", rx: "14", fill: "#F8FAFC", stroke: "#CBD5E1", "stroke-width": "1.5" }));
 
-    // Sade Arka Plan Dekoru (Kenarlara alınmış, kesinlikle çakışmaz)
-    // 1. Minimal bitki (Sol üst kenar)
-    const plantG = svgEl("g", { class: "office-decoy", opacity: "0.75" });
-    plantG.appendChild(svgEl("path", { d: "M 24 186 L 56 186 L 52 216 L 28 216 Z", fill: "#334155" }));
-    plantG.appendChild(svgEl("circle", { cx: "40", cy: "172", r: "14", fill: "#115E59" }));
-    plantG.appendChild(svgEl("circle", { cx: "31", cy: "178", r: "10", fill: "#0F766E" }));
-    plantG.appendChild(svgEl("circle", { cx: "49", cy: "178", r: "9", fill: "#134E4A" }));
+    // Sade Kenar Dekoru (çakışmasız)
+    const plantG = svgEl("g", { class: "office-decoy" });
+    plantG.appendChild(svgEl("path", { d: "M 24 186 L 56 186 L 52 216 L 28 216 Z", fill: "#94A3B8" }));
+    plantG.appendChild(svgEl("circle", { cx: "40", cy: "172", r: "14", fill: "#16A34A", opacity: "0.7" }));
+    plantG.appendChild(svgEl("circle", { cx: "31", cy: "178", r: "10", fill: "#15803D", opacity: "0.7" }));
+    plantG.appendChild(svgEl("circle", { cx: "49", cy: "178", r: "9", fill: "#22C55E", opacity: "0.7" }));
     svg.appendChild(plantG);
 
-    // 2. Minimal kahve kupası (Sol alt kenar)
-    const mugG = svgEl("g", { class: "office-decoy", opacity: "0.78" });
-    mugG.appendChild(svgEl("rect", { x: "16", y: "344", width: "36", height: "42", rx: "8", fill: "#27354F", stroke: "#475569", "stroke-width": "1.5" }));
-    mugG.appendChild(svgEl("path", { d: "M 52 354 Q 62 354 62 365 Q 62 376 52 376", fill: "none", stroke: "#475569", "stroke-width": "3.5" }));
+    const mugG = svgEl("g", { class: "office-decoy" });
+    mugG.appendChild(svgEl("rect", { x: "16", y: "344", width: "36", height: "42", rx: "8", fill: "#FFFFFF", stroke: "#94A3B8", "stroke-width": "2" }));
+    mugG.appendChild(svgEl("path", { d: "M 52 354 Q 62 354 62 365 Q 62 376 52 376", fill: "none", stroke: "#94A3B8", "stroke-width": "3.5" }));
     svg.appendChild(mugG);
 
-    // 3. Minimal ince klavye (Alt orta kenar, NDA'nın tamamen altında)
-    const kbG = svgEl("g", { class: "office-decoy", opacity: "0.72" });
-    kbG.appendChild(svgEl("rect", { x: "252", y: "366", width: "172", height: "28", rx: "7", fill: "#1E293B", stroke: "#334155", "stroke-width": "1.5" }));
+    const kbG = svgEl("g", { class: "office-decoy" });
+    kbG.appendChild(svgEl("rect", { x: "252", y: "366", width: "172", height: "28", rx: "7", fill: "#FFFFFF", stroke: "#CBD5E1", "stroke-width": "1.5" }));
     for (let r = 0; r < 2; r++) {
       for (let c = 0; c < 10; c++) {
         kbG.appendChild(
@@ -626,7 +810,7 @@
             width: "11",
             height: "6",
             rx: "1.5",
-            fill: "#334155"
+            fill: "#CBD5E1"
           })
         );
       }
@@ -634,24 +818,21 @@
     svg.appendChild(kbG);
 
     // ---- 1. KİLİTSİZ MONİTÖR (SOL ÜST — A.9.4.2) ----
-    // Monitör ayağı & gövdesi
-    svg.appendChild(svgEl("rect", { x: "158", y: "194", width: "34", height: "22", rx: "2", fill: "#334155" }));
-    svg.appendChild(svgEl("rect", { x: "132", y: "212", width: "86", height: "8", rx: "4", fill: "#475569" }));
-    svg.appendChild(svgEl("rect", { x: "78", y: "32", width: "194", height: "164", rx: "14", fill: "#1E293B", stroke: "#475569", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "158", y: "194", width: "34", height: "22", rx: "2", fill: "#94A3B8" }));
+    svg.appendChild(svgEl("rect", { x: "132", y: "212", width: "86", height: "8", rx: "4", fill: "#64748B" }));
+    svg.appendChild(svgEl("rect", { x: "78", y: "32", width: "194", height: "164", rx: "14", fill: "#1E293B", stroke: "#334155", "stroke-width": "2.5" }));
 
     const hsPc = svgEl("g", { class: "office-hotspot", "data-hazard": "unlocked-pc" });
-    const pcHalo = svgEl("rect", { x: "74", y: "28", width: "202", height: "172", rx: "16", fill: "none", stroke: "#F43F5E", "stroke-width": "2", "stroke-dasharray": "6 4", class: "office-hotspot-ring" });
-    const pcRect = svgEl("rect", { x: "86", y: "40", width: "178", height: "148", rx: "9", fill: "#0F172A", stroke: "#F43F5E", "stroke-width": "2" });
-    const pcHead = svgEl("rect", { x: "86", y: "40", width: "178", height: "28", rx: "8", fill: "#E11D48" });
+    const pcRect = svgEl("rect", { x: "86", y: "40", width: "178", height: "148", rx: "8", fill: "#FFFFFF", stroke: "#DC2626", "stroke-width": "2" });
+    const pcHead = svgEl("rect", { x: "86", y: "40", width: "178", height: "28", rx: "7", fill: "#DC2626" });
     const pcTitle = svgEl("text", { x: "175", y: "58", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "11.5", "font-weight": "800" }, "🔓 OTURUM AÇIK");
-    const pcCard1 = svgEl("rect", { x: "98", y: "78", width: "154", height: "16", rx: "5", fill: "#1E293B" });
-    const pcBar1 = svgEl("rect", { x: "106", y: "83", width: "92", height: "6", rx: "3", fill: "#38BDF8", opacity: "0.75" });
-    const pcCard2 = svgEl("rect", { x: "98", y: "102", width: "154", height: "16", rx: "5", fill: "#1E293B" });
-    const pcBar2 = svgEl("rect", { x: "106", y: "107", width: "120", height: "6", rx: "3", fill: "#94A3B8", opacity: "0.55" });
-    const pcPill = svgEl("rect", { x: "102", y: "132", width: "146", height: "42", rx: "8", fill: "rgba(244, 63, 94, 0.16)", stroke: "rgba(251, 113, 133, 0.65)", "stroke-width": "1.5" });
-    const pcWarn = svgEl("text", { x: "175", y: "151", "text-anchor": "middle", fill: "#FDA4AF", "font-size": "11.5", "font-weight": "800" }, "EKRAN KİLİTSİZ!");
-    const pcSub = svgEl("text", { x: "175", y: "166", "text-anchor": "middle", fill: "#CBD5E1", "font-size": "9.5", "font-weight": "600" }, "Masa başı boş");
-    hsPc.appendChild(pcHalo);
+    const pcCard1 = svgEl("rect", { x: "98", y: "78", width: "154", height: "15", rx: "5", fill: "#F1F5F9" });
+    const pcBar1 = svgEl("rect", { x: "106", y: "83", width: "92", height: "5", rx: "2.5", fill: "#2563EB" });
+    const pcCard2 = svgEl("rect", { x: "98", y: "100", width: "154", height: "15", rx: "5", fill: "#F1F5F9" });
+    const pcBar2 = svgEl("rect", { x: "106", y: "105", width: "120", height: "5", rx: "2.5", fill: "#94A3B8" });
+    const pcPill = svgEl("rect", { x: "100", y: "128", width: "150", height: "46", rx: "8", fill: "#FEF2F2", stroke: "#FCA5A5", "stroke-width": "1.5" });
+    const pcWarn = svgEl("text", { x: "175", y: "148", "text-anchor": "middle", fill: "#991B1B", "font-size": "11.5", "font-weight": "800" }, "EKRAN KİLİTSİZ!");
+    const pcSub = svgEl("text", { x: "175", y: "164", "text-anchor": "middle", fill: "#64748B", "font-size": "9.5", "font-weight": "600" }, "Masa başı boş");
     hsPc.appendChild(pcRect);
     hsPc.appendChild(pcHead);
     hsPc.appendChild(pcTitle);
@@ -664,16 +845,14 @@
     hsPc.appendChild(pcSub);
     svg.appendChild(hsPc);
 
-    // ---- 2. PAROLA POST-İTİ (ÜST ORTA — A.9.3.1, SIFIR ÇAKIŞMA) ----
+    // ---- 2. PAROLA POST-İTİ (ÜST ORTA — A.9.3.1) ----
     const hsNote = svgEl("g", { class: "office-hotspot", "data-hazard": "sticky-note" });
-    const noteHalo = svgEl("rect", { x: "290", y: "38", width: "118", height: "114", rx: "14", fill: "none", stroke: "#F59E0B", "stroke-width": "2", "stroke-dasharray": "6 4", class: "office-hotspot-ring" });
-    const noteBg = svgEl("rect", { x: "296", y: "44", width: "106", height: "102", rx: "10", fill: "#FDE047", stroke: "#D97706", "stroke-width": "2.5" });
-    const noteTop = svgEl("rect", { x: "296", y: "44", width: "106", height: "22", rx: "8", fill: "#F59E0B" });
+    const noteBg = svgEl("rect", { x: "296", y: "44", width: "106", height: "102", rx: "10", fill: "#FEF08A", stroke: "#EAB308", "stroke-width": "2" });
+    const noteTop = svgEl("rect", { x: "296", y: "44", width: "106", height: "22", rx: "8", fill: "#EAB308" });
     const notePin = svgEl("text", { x: "349", y: "59", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "10.5", "font-weight": "800" }, "📌 PAROLA NOTU");
-    const noteT1 = svgEl("text", { x: "349", y: "88", "text-anchor": "middle", fill: "#422006", "font-size": "10.5", "font-weight": "700" }, "Yönetici Şifresi:");
-    const noteT2 = svgEl("text", { x: "349", y: "110", "text-anchor": "middle", fill: "#713F12", "font-size": "13.5", "font-weight": "800" }, "Admin2026!");
-    const noteT3 = svgEl("text", { x: "349", y: "132", "text-anchor": "middle", fill: "#92400E", "font-size": "9.5", "font-weight": "700" }, "Panoda açık!");
-    hsNote.appendChild(noteHalo);
+    const noteT1 = svgEl("text", { x: "349", y: "88", "text-anchor": "middle", fill: "#713F12", "font-size": "10.5", "font-weight": "700" }, "Yönetici Şifresi:");
+    const noteT2 = svgEl("text", { x: "349", y: "110", "text-anchor": "middle", fill: "#422006", "font-size": "13.5", "font-weight": "800" }, "Admin2026!");
+    const noteT3 = svgEl("text", { x: "349", y: "132", "text-anchor": "middle", fill: "#854D0E", "font-size": "9.5", "font-weight": "700" }, "Panoda açık");
     hsNote.appendChild(noteBg);
     hsNote.appendChild(noteTop);
     hsNote.appendChild(notePin);
@@ -683,20 +862,18 @@
     svg.appendChild(hsNote);
 
     // ---- 3. KİŞİSEL WHATSAPP EKRANI (SAĞ ÜST DİZÜSTÜ — A.13.2.3) ----
-    svg.appendChild(svgEl("rect", { x: "436", y: "36", width: "218", height: "160", rx: "13", fill: "#1E293B", stroke: "#475569", "stroke-width": "2.5" }));
-    svg.appendChild(svgEl("rect", { x: "422", y: "196", width: "246", height: "12", rx: "6", fill: "#334155" }));
+    svg.appendChild(svgEl("rect", { x: "436", y: "36", width: "218", height: "160", rx: "13", fill: "#1E293B", stroke: "#334155", "stroke-width": "2.5" }));
+    svg.appendChild(svgEl("rect", { x: "422", y: "196", width: "246", height: "12", rx: "6", fill: "#94A3B8" }));
 
     const hsWa = svgEl("g", { class: "office-hotspot", "data-hazard": "whatsapp-web" });
-    const waHalo = svgEl("rect", { x: "432", y: "32", width: "226", height: "168", rx: "15", fill: "none", stroke: "#22C55E", "stroke-width": "2", "stroke-dasharray": "6 4", class: "office-hotspot-ring" });
-    const waBg = svgEl("rect", { x: "444", y: "44", width: "202", height: "144", rx: "8", fill: "#0B141A", stroke: "#22C55E", "stroke-width": "2" });
+    const waBg = svgEl("rect", { x: "444", y: "44", width: "202", height: "144", rx: "8", fill: "#F0FDF4", stroke: "#16A34A", "stroke-width": "2" });
     const waHead = svgEl("rect", { x: "444", y: "44", width: "202", height: "28", rx: "7", fill: "#15803D" });
     const waTitle = svgEl("text", { x: "545", y: "62", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "11.5", "font-weight": "800" }, "💬 WhatsApp Web");
-    const waBubble = svgEl("rect", { x: "456", y: "82", width: "178", height: "54", rx: "9", fill: "#14532D", stroke: "#4ADE80", "stroke-width": "1.2" });
-    const waMsg1 = svgEl("text", { x: "466", y: "103", fill: "#ECFDF5", "font-size": "11", "font-weight": "700" }, "Müşteri T.C.: 248195...");
-    const waMsg2 = svgEl("text", { x: "466", y: "122", fill: "#BBF7D0", "font-size": "10.5", "font-weight": "600" }, "Kişisel gruptan attım ✓✓");
-    const waFootPill = svgEl("rect", { x: "464", y: "146", width: "162", height: "28", rx: "7", fill: "rgba(244, 63, 94, 0.2)", stroke: "rgba(251, 113, 133, 0.6)", "stroke-width": "1.2" });
-    const waFoot = svgEl("text", { x: "545", y: "164", "text-anchor": "middle", fill: "#FDA4AF", "font-size": "10.5", "font-weight": "800" }, "⚠️ YETKİSİZ SOHBET!");
-    hsWa.appendChild(waHalo);
+    const waBubble = svgEl("rect", { x: "456", y: "82", width: "178", height: "52", rx: "9", fill: "#DCFCE7", stroke: "#86EFAC", "stroke-width": "1.5" });
+    const waMsg1 = svgEl("text", { x: "466", y: "102", fill: "#14532D", "font-size": "11", "font-weight": "700" }, "Müşteri T.C.: 248195...");
+    const waMsg2 = svgEl("text", { x: "466", y: "121", fill: "#166534", "font-size": "10.5", "font-weight": "600" }, "Kişisel gruptan attım ✓✓");
+    const waFootPill = svgEl("rect", { x: "464", y: "145", width: "162", height: "28", rx: "7", fill: "#FEF2F2", stroke: "#FCA5A5", "stroke-width": "1.5" });
+    const waFoot = svgEl("text", { x: "545", y: "163", "text-anchor": "middle", fill: "#991B1B", "font-size": "10.5", "font-weight": "800" }, "⚠️ YETKİSİZ SOHBET");
     hsWa.appendChild(waBg);
     hsWa.appendChild(waHead);
     hsWa.appendChild(waTitle);
@@ -709,13 +886,13 @@
 
     // ---- 4. ŞİFRESİZ USB BELLEK (SOL ALT MASA — A.13.2.1) ----
     const hsUsb = svgEl("g", { class: "office-hotspot", "data-hazard": "usb-drive" });
-    const usbHalo = svgEl("rect", { x: "78", y: "242", width: "138", height: "110", rx: "14", fill: "rgba(244, 63, 94, 0.1)", stroke: "#F43F5E", "stroke-dasharray": "6 4", "stroke-width": "2", class: "office-hotspot-ring" });
-    const usbMetal = svgEl("rect", { x: "94", y: "272", width: "26", height: "28", rx: "3", fill: "#CBD5E1", stroke: "#94A3B8", "stroke-width": "1.5" });
-    const usbHole1 = svgEl("rect", { x: "100", y: "278", width: "6", height: "5", rx: "1", fill: "#475569" });
-    const usbHole2 = svgEl("rect", { x: "100", y: "289", width: "6", height: "5", rx: "1", fill: "#475569" });
-    const usbBody = svgEl("rect", { x: "118", y: "264", width: "84", height: "44", rx: "10", fill: "#F43F5E", stroke: "#FDA4AF", "stroke-width": "2" });
+    const usbHalo = svgEl("rect", { x: "78", y: "242", width: "138", height: "110", rx: "12", fill: "#FEF2F2", stroke: "#FCA5A5", "stroke-width": "2" });
+    const usbMetal = svgEl("rect", { x: "94", y: "272", width: "26", height: "28", rx: "3", fill: "#E2E8F0", stroke: "#94A3B8", "stroke-width": "1.5" });
+    const usbHole1 = svgEl("rect", { x: "100", y: "278", width: "6", height: "5", rx: "1", fill: "#64748B" });
+    const usbHole2 = svgEl("rect", { x: "100", y: "289", width: "6", height: "5", rx: "1", fill: "#64748B" });
+    const usbBody = svgEl("rect", { x: "118", y: "264", width: "84", height: "44", rx: "10", fill: "#DC2626", stroke: "#991B1B", "stroke-width": "2" });
     const usbLabel = svgEl("text", { x: "160", y: "291", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "13", "font-weight": "800" }, "USB AÇIK");
-    const usbSub = svgEl("text", { x: "147", y: "334", "text-anchor": "middle", fill: "#FDA4AF", "font-size": "11", "font-weight": "800" }, "🔓 Şifresiz Bellek");
+    const usbSub = svgEl("text", { x: "147", y: "334", "text-anchor": "middle", fill: "#991B1B", "font-size": "11", "font-weight": "800" }, "🔓 Şifresiz Bellek");
     hsUsb.appendChild(usbHalo);
     hsUsb.appendChild(usbMetal);
     hsUsb.appendChild(usbHole1);
@@ -727,14 +904,12 @@
 
     // ---- 5. İMZASIZ STAJYER NDA DOSYASI (ORTA MASA — A.13.2.4) ----
     const hsNda = svgEl("g", { class: "office-hotspot", "data-hazard": "intern-nda" });
-    const ndaHalo = svgEl("rect", { x: "238", y: "238", width: "200", height: "118", rx: "14", fill: "none", stroke: "#F59E0B", "stroke-width": "2", "stroke-dasharray": "6 4", class: "office-hotspot-ring" });
-    const ndaBg = svgEl("rect", { x: "244", y: "244", width: "188", height: "106", rx: "10", fill: "#FFFBEB", stroke: "#F59E0B", "stroke-width": "2.5" });
+    const ndaBg = svgEl("rect", { x: "244", y: "244", width: "188", height: "106", rx: "10", fill: "#FFFFFF", stroke: "#D97706", "stroke-width": "2" });
     const ndaHead = svgEl("rect", { x: "244", y: "244", width: "188", height: "28", rx: "8", fill: "#D97706" });
     const ndaTitle = svgEl("text", { x: "338", y: "262", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "11.5", "font-weight": "800" }, "📜 STAJYER NDA");
-    const ndaL1 = svgEl("text", { x: "338", y: "292", "text-anchor": "middle", fill: "#451A03", "font-size": "11", "font-weight": "700" }, "Yeni Stajyer • Gizlilik Belgesi");
-    const ndaStamp = svgEl("rect", { x: "258", y: "306", width: "160", height: "32", rx: "8", fill: "#FEE2E2", stroke: "#DC2626", "stroke-width": "1.8" });
+    const ndaL1 = svgEl("text", { x: "338", y: "292", "text-anchor": "middle", fill: "#0F172A", "font-size": "11", "font-weight": "700" }, "Yeni Stajyer • Gizlilik Belgesi");
+    const ndaStamp = svgEl("rect", { x: "258", y: "306", width: "160", height: "32", rx: "8", fill: "#FEF2F2", stroke: "#DC2626", "stroke-width": "1.5" });
     const ndaSign = svgEl("text", { x: "338", y: "327", "text-anchor": "middle", fill: "#B91C1C", "font-size": "12", "font-weight": "800" }, "❌ İMZA: EKSİK!");
-    hsNda.appendChild(ndaHalo);
     hsNda.appendChild(ndaBg);
     hsNda.appendChild(ndaHead);
     hsNda.appendChild(ndaTitle);
@@ -745,16 +920,14 @@
 
     // ---- 6. AÇIK İK MAAŞ DOSYASI (SAĞ ALT MASA — A.9.4.1) ----
     const hsSheet = svgEl("g", { class: "office-hotspot", "data-hazard": "salary-sheet" });
-    const sheetHalo = svgEl("rect", { x: "456", y: "238", width: "202", height: "152", rx: "14", fill: "none", stroke: "#FB923C", "stroke-width": "2", "stroke-dasharray": "6 4", class: "office-hotspot-ring" });
-    const sheetBg = svgEl("rect", { x: "462", y: "244", width: "190", height: "140", rx: "10", fill: "#F8FAFC", stroke: "#EA580C", "stroke-width": "2.5" });
+    const sheetBg = svgEl("rect", { x: "462", y: "244", width: "190", height: "140", rx: "10", fill: "#FFFFFF", stroke: "#EA580C", "stroke-width": "2" });
     const sheetHead = svgEl("rect", { x: "462", y: "244", width: "190", height: "30", rx: "8", fill: "#EA580C" });
     const sheetTitle = svgEl("text", { x: "557", y: "263", "text-anchor": "middle", fill: "#FFFFFF", "font-size": "11.5", "font-weight": "800" }, "📂 GİZLİ: İK MAAŞ");
     const sLine1 = svgEl("text", { x: "476", y: "296", fill: "#0F172A", "font-size": "11.5", "font-weight": "700" }, "Ahmet Y. — 85.000 TL");
     const sLine2 = svgEl("text", { x: "476", y: "318", fill: "#0F172A", "font-size": "11.5", "font-weight": "700" }, "Selin K.  — 92.000 TL");
     const sLine3 = svgEl("text", { x: "476", y: "340", fill: "#0F172A", "font-size": "11.5", "font-weight": "700" }, "Mert A.  — 78.000 TL");
-    const sWarnPill = svgEl("rect", { x: "476", y: "350", width: "162", height: "24", rx: "6", fill: "#FFEDD5", stroke: "#F97316", "stroke-width": "1.2" });
+    const sWarnPill = svgEl("rect", { x: "476", y: "350", width: "162", height: "24", rx: "6", fill: "#FFF7ED", stroke: "#F97316", "stroke-width": "1.2" });
     const sWarn = svgEl("text", { x: "557", y: "366", "text-anchor": "middle", fill: "#C2410C", "font-size": "10.5", "font-weight": "800" }, "⚠️ MASADA AÇIK!");
-    hsSheet.appendChild(sheetHalo);
     hsSheet.appendChild(sheetBg);
     hsSheet.appendChild(sheetHead);
     hsSheet.appendChild(sheetTitle);
@@ -765,16 +938,30 @@
     hsSheet.appendChild(sWarn);
     svg.appendChild(hsSheet);
 
-    // 6 Maddelik Kompakt Kontrol Listesi
+    // 6 Maddelik Sade Alt Kontrol Listesi + Kompakt Sayaç
+    const checklistCard = el("div", "office-checklist-card");
+    const checklistHead = el("div", "office-checklist-head");
+    const foundCounter = el("span", "office-counter", "Bulunan Açıklar: 0 / 6");
+    const phishCounter = el("span", "office-phish-counter", "🛡️ Engellenen: 0");
+    checklistHead.appendChild(foundCounter);
+    checklistHead.appendChild(phishCounter);
+
     const checklist = el("div", "office-checklist");
     const pillMap = new Map();
     OFFICE_HAZARDS.forEach((h) => {
-      const pill = el("span", "office-check-pill", `⬜ ${h.label}`);
+      const pill = el("span", "office-check-pill", `○ ${h.label}`);
       checklist.appendChild(pill);
       pillMap.set(h.id, pill);
     });
+    checklistCard.appendChild(checklistHead);
+    checklistCard.appendChild(checklist);
 
-    // ---- MODERN iOS/ANDROID PUSH BİLDİRİMİ (SCAM POP-UP MOTORU) ----
+    function updateCounters() {
+      foundCounter.textContent = `Bulunan Açıklar: ${found.size} / ${OFFICE_HAZARDS.length}`;
+      phishCounter.textContent = `🛡️ Engellenen: ${scamsBlocked}`;
+    }
+
+    // ---- TEMİZ iOS/ANDROID PUSH BİLDİRİMİ (SCAM POP-UP MOTORU) ----
     function clearActivePopup() {
       if (activePopupDismissTimer) {
         clearTimeout(activePopupDismissTimer);
@@ -803,7 +990,6 @@
       card.setAttribute("role", "alertdialog");
       card.setAttribute("aria-label", scam.title);
 
-      // Push bildirim başlık satırı (iOS/Android stili)
       const header = el("div", "scam-notif-header");
       const appIcon = el("div", "scam-app-icon", scam.appIcon || "🔔");
       const metaCol = el("div", "scam-app-meta");
@@ -837,18 +1023,18 @@
         if (locked || destroyed) return;
         clearActivePopup();
         scamsFallen += 1;
-        updateStatusChips();
+        updateCounters();
         triggerHackGlitch();
-        showToast("💀 HACKLENDİNİZ! Oltalama tuzağına düştünüz (-100 Puan)", true);
+        showToast("HACKLENDİNİZ! Oltalama tuzağına düştünüz (-100 Puan)", true);
       });
 
       safeBtn.addEventListener("click", () => {
         if (locked || destroyed) return;
         clearActivePopup();
         scamsBlocked += 1;
-        updateStatusChips();
+        updateCounters();
         window.SoundEngine.playShieldGain();
-        showToast("🛡️ Oltalama Engellendi! (+75 Puan)", false);
+        showToast("Oltalama engellendi! (+75 Puan)", false);
       });
 
       popupHost.appendChild(card);
@@ -911,94 +1097,88 @@
       window.SoundEngine.playSpotFound();
 
       if (hazardId === "sticky-note") {
-        noteHalo.setAttribute("stroke", "#10B981");
-        noteBg.setAttribute("fill", "#064E3B");
-        noteBg.setAttribute("stroke", "#10B981");
-        noteTop.setAttribute("fill", "#059669");
-        notePin.textContent = "✅ İMHA EDİLDİ";
-        noteT1.setAttribute("fill", "#A7F3D0");
+        noteBg.setAttribute("fill", "#F0FDF4");
+        noteBg.setAttribute("stroke", "#16A34A");
+        noteTop.setAttribute("fill", "#16A34A");
+        notePin.textContent = "✓ İMHA EDİLDİ";
+        noteT1.setAttribute("fill", "#166534");
         noteT1.textContent = "Güvenli Kasa";
-        noteT2.setAttribute("fill", "#ECFDF5");
+        noteT2.setAttribute("fill", "#14532D");
         noteT2.textContent = "A.9.3.1";
-        noteT3.setAttribute("fill", "#6EE7B7");
+        noteT3.setAttribute("fill", "#15803D");
         noteT3.textContent = "Temizlendi";
       } else if (hazardId === "unlocked-pc") {
-        pcHalo.setAttribute("stroke", "#10B981");
-        pcRect.setAttribute("fill", "#064E3B");
-        pcRect.setAttribute("stroke", "#10B981");
-        pcHead.setAttribute("fill", "#059669");
+        pcRect.setAttribute("fill", "#F0FDF4");
+        pcRect.setAttribute("stroke", "#16A34A");
+        pcHead.setAttribute("fill", "#16A34A");
         pcTitle.textContent = "🔒 EKRAN KİLİTLENDİ";
-        pcPill.setAttribute("fill", "rgba(16, 185, 129, 0.2)");
-        pcPill.setAttribute("stroke", "#34D399");
-        pcWarn.setAttribute("fill", "#ECFDF5");
-        pcWarn.textContent = "✅ A.9.4.2 GÜVENDE";
-        pcSub.setAttribute("fill", "#A7F3D0");
+        pcPill.setAttribute("fill", "#DCFCE7");
+        pcPill.setAttribute("stroke", "#86EFAC");
+        pcWarn.setAttribute("fill", "#166534");
+        pcWarn.textContent = "✓ A.9.4.2 GÜVENDE";
+        pcSub.setAttribute("fill", "#15803D");
         pcSub.textContent = "Otomatik kilit aktif";
       } else if (hazardId === "usb-drive") {
-        usbHalo.setAttribute("fill", "rgba(16, 185, 129, 0.14)");
-        usbHalo.setAttribute("stroke", "#10B981");
-        usbBody.setAttribute("fill", "#059669");
-        usbBody.setAttribute("stroke", "#6EE7B7");
-        usbLabel.textContent = "✅ ŞİFRELİ";
-        usbSub.setAttribute("fill", "#6EE7B7");
+        usbHalo.setAttribute("fill", "#F0FDF4");
+        usbHalo.setAttribute("stroke", "#86EFAC");
+        usbBody.setAttribute("fill", "#16A34A");
+        usbBody.setAttribute("stroke", "#15803D");
+        usbLabel.textContent = "✓ ŞİFRELİ";
+        usbSub.setAttribute("fill", "#166534");
         usbSub.textContent = "A.13.2.1 Güvende";
       } else if (hazardId === "salary-sheet") {
-        sheetHalo.setAttribute("stroke", "#10B981");
-        sheetBg.setAttribute("fill", "#064E3B");
-        sheetBg.setAttribute("stroke", "#10B981");
-        sheetHead.setAttribute("fill", "#059669");
-        sheetTitle.textContent = "✅ BELGE KİLİTLENDİ";
-        sLine1.setAttribute("fill", "#A7F3D0");
+        sheetBg.setAttribute("fill", "#F0FDF4");
+        sheetBg.setAttribute("stroke", "#16A34A");
+        sheetHead.setAttribute("fill", "#16A34A");
+        sheetTitle.textContent = "✓ BELGE KİLİTLENDİ";
+        sLine1.setAttribute("fill", "#166534");
         sLine1.textContent = "Yetkili Erişim Aktif";
         sLine2.textContent = "";
         sLine3.textContent = "";
-        sWarnPill.setAttribute("fill", "rgba(16, 185, 129, 0.24)");
-        sWarnPill.setAttribute("stroke", "#34D399");
-        sWarn.setAttribute("fill", "#ECFDF5");
-        sWarn.textContent = "✅ A.9.4.1 GÜVENDE";
+        sWarnPill.setAttribute("fill", "#DCFCE7");
+        sWarnPill.setAttribute("stroke", "#86EFAC");
+        sWarn.setAttribute("fill", "#166534");
+        sWarn.textContent = "✓ A.9.4.1 GÜVENDE";
       } else if (hazardId === "whatsapp-web") {
-        waHalo.setAttribute("stroke", "#10B981");
-        waBg.setAttribute("fill", "#064E3B");
-        waBg.setAttribute("stroke", "#10B981");
-        waHead.setAttribute("fill", "#059669");
-        waTitle.textContent = "✅ OTURUM KAPATILDI";
-        waBubble.setAttribute("fill", "#047857");
+        waBg.setAttribute("fill", "#F0FDF4");
+        waBg.setAttribute("stroke", "#16A34A");
+        waHead.setAttribute("fill", "#16A34A");
+        waTitle.textContent = "✓ OTURUM KAPATILDI";
+        waBubble.setAttribute("fill", "#DCFCE7");
         waMsg1.textContent = "Kurumsal şifreli kanala";
         waMsg2.textContent = "geçildi (A.13.2.3)";
-        waFootPill.setAttribute("fill", "rgba(16, 185, 129, 0.25)");
-        waFootPill.setAttribute("stroke", "#34D399");
-        waFoot.setAttribute("fill", "#ECFDF5");
-        waFoot.textContent = "✅ A.13.2.3 GÜVENDE";
+        waFootPill.setAttribute("fill", "#DCFCE7");
+        waFootPill.setAttribute("stroke", "#86EFAC");
+        waFoot.setAttribute("fill", "#166534");
+        waFoot.textContent = "✓ A.13.2.3 GÜVENDE";
       } else if (hazardId === "intern-nda") {
-        ndaHalo.setAttribute("stroke", "#10B981");
-        ndaBg.setAttribute("fill", "#064E3B");
-        ndaBg.setAttribute("stroke", "#10B981");
-        ndaHead.setAttribute("fill", "#059669");
-        ndaTitle.textContent = "✅ NDA İMZALANDI";
-        ndaL1.setAttribute("fill", "#D1FAE5");
+        ndaBg.setAttribute("fill", "#F0FDF4");
+        ndaBg.setAttribute("stroke", "#16A34A");
+        ndaHead.setAttribute("fill", "#16A34A");
+        ndaTitle.textContent = "✓ NDA İMZALANDI";
+        ndaL1.setAttribute("fill", "#166534");
         ndaL1.textContent = "Gizlilik Sözleşmesi Onaylı";
-        ndaStamp.setAttribute("fill", "#047857");
-        ndaStamp.setAttribute("stroke", "#6EE7B7");
-        ndaSign.setAttribute("fill", "#ECFDF5");
-        ndaSign.textContent = "✅ İMZALI (A.13.2.4)";
+        ndaStamp.setAttribute("fill", "#DCFCE7");
+        ndaStamp.setAttribute("stroke", "#86EFAC");
+        ndaSign.setAttribute("fill", "#166534");
+        ndaSign.textContent = "✓ İMZALI (A.13.2.4)";
       }
 
       const hObj = OFFICE_HAZARDS.find((x) => x.id === hazardId);
       const pill = pillMap.get(hazardId);
       if (pill && hObj) {
         pill.classList.add("done");
-        pill.textContent = `✅ ${hObj.label}`;
+        pill.textContent = `✓ ${hObj.label}`;
       }
 
       if (hObj) spawnFloatBadge(hObj);
-      updateStatusChips();
-      showToast(`✅ ${hObj ? hObj.label : hazardId} kapatıldı! (+100 Puan)`, false);
+      updateCounters();
+      showToast(`${hObj ? hObj.label : hazardId} kapatıldı (+100 Puan)`, false);
 
       if (found.size === OFFICE_HAZARDS.length) {
         locked = true;
         cleanupAllTimers();
-        foundChip.className = "mg-chip mg-chip-emerald";
-        foundChip.textContent = "✅ Tüm Açıklar Kapatıldı! (6 / 6)";
+        foundCounter.textContent = "Tüm Açıklar Kapatıldı (6 / 6)";
         window.SoundEngine.playPuzzleSolve();
         ctx.onComplete(buildOutcomePayload(true));
       }
@@ -1007,9 +1187,8 @@
     function registerWrongTap() {
       if (locked) return;
       wrongTaps += 1;
-      updateStatusChips();
       window.SoundEngine.playBreach();
-      showToast("⚠️ Bu nesne güvenlik açığı değil! (-15 Puan)", true);
+      showToast("Bu nesne güvenlik açığı değil (-15 Puan)", true);
     }
 
     [hsNote, hsPc, hsUsb, hsSheet, hsWa, hsNda].forEach((g) => {
@@ -1026,7 +1205,7 @@
     sceneWrap.appendChild(svg);
     sceneWrap.appendChild(floatLayer);
     root.appendChild(sceneWrap);
-    root.appendChild(checklist);
+    root.appendChild(checklistCard);
     container.appendChild(root);
 
     return {
@@ -1049,7 +1228,7 @@
   }
 
   // ==========================================================================
-  //  3. SUNUCU & YEDEKLEME MİMARİSİ (İKİ AYRI BÖLGE KARTI + 4 BÜYÜK ÇİP)
+  //  3. SUNUCU & YEDEKLEME MİMARİSİ (2 TEMİZ BÖLGE KARTI + 4 TACTILE ÇİP)
   // ==========================================================================
   const SERVER_ITEMS = [
     { id: "main-server", label: "Ana Sunucu", icon: "🖥️", target: "main" },
@@ -1072,20 +1251,9 @@
 
     const root = el("div", "mg-server-wrap");
 
-    // 1 Satırlık Net Türkçe Yönerge Hapı
-    root.appendChild(createInstructionPill("👆 Aşağıdan bir ekipman seç, sonra yerleştirmek istediğin odaya dokun!"));
-
-    const topBar = el("div", "mg-status-row");
-    const statusChip = el("span", "mg-chip mg-chip-cyan", "Ekipman seç → Odaya yerleştir");
-    const placedChip = el("span", "mg-chip", "Yerleşen: 0 / 4");
-    topBar.appendChild(statusChip);
-    topBar.appendChild(placedChip);
-    root.appendChild(topBar);
-
     const alertBanner = el("div", "mg-toast hidden");
     root.appendChild(alertBanner);
 
-    // ÜSTTE: 2 Belirgin Görsel Bölge Kartı (Ana Sunucu Odası | Uzak Yedekleme)
     const zonesGrid = el("div", "server-zones-grid");
 
     function createZoneCard(zoneKey, icon, title, subtitle) {
@@ -1101,11 +1269,8 @@
       head.appendChild(headText);
 
       const slotsBox = el("div", "zone-slots");
-      const dropHint = el("div", "zone-drop-cue hidden", "👇 Buraya dokun!");
-
       card.appendChild(head);
       card.appendChild(slotsBox);
-      card.appendChild(dropHint);
 
       const handleZoneTap = () => {
         if (locked || !selectedItemId) return;
@@ -1123,25 +1288,19 @@
         }
       });
 
-      return { card, slotsBox, dropHint };
+      return { card, slotsBox };
     }
 
-    const mainZone = createZoneCard("main", "🏢", "Ana Sunucu Odası", "Şirket içi sistemler");
-    const offsiteZone = createZoneCard("offsite", "☁️", "Uzak Yedekleme (Off-site)", "Felaket kurtarma");
+    const mainZone = createZoneCard("main", "🏢", "Ana Sunucu Odası", "Şirket içi");
+    const offsiteZone = createZoneCard("offsite", "☁️", "Uzak Yedekleme", "Off-site");
 
     zonesGrid.appendChild(mainZone.card);
     zonesGrid.appendChild(offsiteZone.card);
     root.appendChild(zonesGrid);
 
-    // ALTTA: 4 Büyük, Temiz Dokunmatik Ekipman Çipi
-    const trayWrap = el("div", "server-tray-section");
-    const trayLabel = el("span", "server-tray-label", "Ekipmanlar (Seçmek için dokun)");
     const tray = el("div", "server-items-tray");
-    trayWrap.appendChild(trayLabel);
-    trayWrap.appendChild(tray);
-    root.appendChild(trayWrap);
+    root.appendChild(tray);
 
-    // Yerleştirilmiş bir çip seçiliyken tepsiye dokunulursa geri alınabilsin
     tray.addEventListener("click", () => {
       if (locked || !selectedItemId || !placements[selectedItemId]) return;
       placements[selectedItemId] = null;
@@ -1150,8 +1309,7 @@
       renderAll();
     });
 
-    // Test Butonu
-    const testBtn = el("button", "btn-primary mg-test-btn", "🔥 Sistemi Test Et (Yangın Tatbikatı)");
+    const testBtn = el("button", "btn-primary mg-test-btn", "🔥 Sistemi Test Et");
     testBtn.type = "button";
     testBtn.disabled = true;
     root.appendChild(testBtn);
@@ -1162,12 +1320,10 @@
       clearNode(offsiteZone.slotsBox);
 
       let placedCount = 0;
-      let selectedItemObj = null;
 
       SERVER_ITEMS.forEach((item) => {
         const loc = placements[item.id];
         if (loc) placedCount++;
-        if (selectedItemId === item.id) selectedItemObj = item;
 
         const isPlaced = Boolean(loc);
         const chip = el("button", isPlaced ? "server-placed-chip" : "server-item-btn");
@@ -1204,14 +1360,15 @@
 
       const hasSelection = Boolean(selectedItemId);
 
-      // Boş kesikli yuva kutuları
       if (mainZone.slotsBox.childNodes.length === 0) {
-        const emptySlot = el("div", "zone-empty-slot", hasSelection ? "+ Ana Sunucu Odasına Ekle" : "Boş Yuva");
-        mainZone.slotsBox.appendChild(emptySlot);
+        mainZone.slotsBox.appendChild(
+          el("div", "zone-empty-slot", hasSelection ? "+ Buraya yerleştir" : "Boş yuva")
+        );
       }
       if (offsiteZone.slotsBox.childNodes.length === 0) {
-        const emptySlot = el("div", "zone-empty-slot", hasSelection ? "+ Uzak Yedeklemeye Ekle" : "Boş Yuva");
-        offsiteZone.slotsBox.appendChild(emptySlot);
+        offsiteZone.slotsBox.appendChild(
+          el("div", "zone-empty-slot", hasSelection ? "+ Buraya yerleştir" : "Boş yuva")
+        );
       }
 
       if (tray.childNodes.length === 0) {
@@ -1221,8 +1378,8 @@
             "span",
             "tray-done-msg",
             hasSelection
-              ? "↩️ Seçili ekipmanı buraya almak için dokun veya diğer odayı seç."
-              : "✅ Tüm ekipmanlar yerleşti — taşımak için herhangi birine dokunabilirsin."
+              ? "Geri almak için buraya veya taşımak için diğer odaya dokun."
+              : "Tüm ekipmanlar yerleşti — değiştirmek için birine dokunabilirsin."
           )
         );
       } else {
@@ -1231,20 +1388,6 @@
 
       mainZone.card.classList.toggle("awaiting-drop", hasSelection);
       offsiteZone.card.classList.toggle("awaiting-drop", hasSelection);
-      mainZone.dropHint.classList.toggle("hidden", !hasSelection);
-      offsiteZone.dropHint.classList.toggle("hidden", !hasSelection);
-
-      if (!locked) {
-        if (selectedItemObj) {
-          statusChip.className = "mg-chip mg-chip-gold";
-          statusChip.textContent = `Seçili: ${selectedItemObj.icon} ${selectedItemObj.label} → Odaya dokun!`;
-        } else {
-          statusChip.className = "mg-chip mg-chip-cyan";
-          statusChip.textContent = placedCount === 4 ? "🔥 Test etmeye hazır!" : "Ekipman seç → Odaya yerleştir";
-        }
-      }
-
-      placedChip.textContent = `Yerleşen: ${placedCount} / 4`;
       testBtn.disabled = locked || placedCount < SERVER_ITEMS.length;
     }
 
@@ -1267,9 +1410,7 @@
         mainZone.card.classList.add("zone-safe");
         offsiteZone.card.classList.add("zone-safe");
         alertBanner.className = "mg-toast toast-good";
-        alertBanner.textContent = "✅ YANGIN TATBİKATI BAŞARILI! Yangın söndürüldü, uzak yedekleme %100 korundu!";
-        statusChip.className = "mg-chip mg-chip-emerald";
-        statusChip.textContent = "✅ Mimari Doğrulandı!";
+        alertBanner.textContent = "Yangın tatbikatı başarılı! Uzak yedekleme %100 korundu.";
         window.SoundEngine.playPuzzleSolve();
         renderAll();
 
@@ -1293,10 +1434,10 @@
         alertBanner.className = "mg-toast toast-bad";
         if (isBackupWithMain) {
           alertBanner.textContent =
-            "🔥 YANGIN ALARMI! Yedekleme Ana Sunucu ile aynı odada — tüm veriler yandı! (-25 Puan) Yedeklemeyi Uzak Merkeze taşı!";
+            "Yangın alarmı! Yedekleme Ana Sunucu ile aynı odada (-25 Puan). Uzak Yedekleme'ye taşı.";
         } else {
           alertBanner.textContent =
-            "🚨 KORUMA EKSİK! Ana Sunucu, Yangın Söndürme ve Biyometrik Kilit Ana Sunucu Odasında; Yedekleme Uzak Merkezde olmalı! (-25 Puan)";
+            "Koruma eksik! Sunucu, Yangın Söndürme ve Biyometrik Kilit Ana Odada; Yedekleme Uzak Merkezde olmalı (-25 Puan).";
         }
       }
     });
@@ -1331,13 +1472,9 @@
 
     const root = el("div", "mg-pipeline-wrap");
 
-    // 1 Satırlık Net Türkçe Yönerge Hapı
-    root.appendChild(createInstructionPill("👆 Kapı kartlarına doğru ISO 27001 sırasıyla dokun (1 → 2 → 3)!"));
-
     const feedbackBox = el("div", "mg-toast hidden");
     root.appendChild(feedbackBox);
 
-    // Numaralı Görsel Akış: [Dış Kod] -> [1] -> [2] -> [3] -> [Canlıya Al 🚀]
     const flowTrack = el("div", "pipeline-flow-track");
 
     const startNode = el("div", "pipe-stage-fixed stage-start");
@@ -1366,7 +1503,6 @@
 
     root.appendChild(flowTrack);
 
-    // Seçilebilir Kapı Kartları Tepsisi
     const tray = el("div", "pipeline-tray");
     root.appendChild(tray);
 
@@ -1384,8 +1520,7 @@
         slotBtn.disabled = locked || !slots[idx];
         slotBtn.classList.remove("filled", "is-next", "slot-wrong", "slot-ok", "slot-pop");
 
-        const numBadge = el("span", "slot-num", String(idx + 1));
-        slotBtn.appendChild(numBadge);
+        slotBtn.appendChild(el("span", "slot-num", String(idx + 1)));
 
         if (slots[idx]) {
           slotBtn.classList.add("filled");
@@ -1406,7 +1541,7 @@
           }
           slotBtn.setAttribute("aria-label", `${idx + 1}. güvenlik kapısı yuvası boş`);
           slotBtn.appendChild(
-            el("span", "slot-empty", idx === nextEmptyIdx ? `${idx + 1}. Kapıyı aşağıdan seç` : `${idx + 1}. Güvenlik Kapısı`)
+            el("span", "slot-empty", idx === nextEmptyIdx ? `${idx + 1}. Kapıyı seç` : `${idx + 1}. Güvenlik Kapısı`)
           );
         }
       });
@@ -1452,7 +1587,7 @@
         slotEls.forEach((s) => s.classList.add("slot-ok"));
         endNode.classList.add("live-ok");
         feedbackBox.className = "mg-toast toast-good";
-        feedbackBox.textContent = "🚀 Mükemmel! Kod İnceleme → Pentest → Kabul Testi (UAT) sırası eksiksiz kuruldu!";
+        feedbackBox.textContent = "Doğru sıra! Kod İnceleme → Pentest → Kabul Testi (UAT).";
         window.SoundEngine.playPuzzleSolve();
         verifyBtn.disabled = true;
 
@@ -1478,7 +1613,7 @@
         window.SoundEngine.playBreach();
         feedbackBox.className = "mg-toast toast-bad";
         feedbackBox.textContent =
-          "🚨 Sıralama hatalı! Önce Kod İnceleme, sonra Güvenlik Testi (Pentest), en son Kabul Testi (UAT) yapılır. (-25 Puan)";
+          "Sıralama hatalı! Önce Kod İnceleme, sonra Güvenlik Testi, en son Kabul Testi (UAT) yapılır (-25 Puan).";
       }
     });
 
@@ -1561,31 +1696,16 @@
 
     const root = el("div", "mg-phish-wrap");
 
-    // 1 Satırlık Net Türkçe Yönerge Hapı
-    root.appendChild(createInstructionPill("👆 Mesajı incele: Oltalama ise Engelle, güvenli ise onayla!"));
-
-    const topBar = el("div", "mg-status-row");
-    const progressWrap = el("div", "phish-progress-wrap");
-    const progressChip = el("span", "mg-chip mg-chip-cyan", "Mesaj: 1 / 5");
-    const dotsWrap = el("div", "phish-dots");
-    progressWrap.appendChild(progressChip);
-    progressWrap.appendChild(dotsWrap);
-
-    const statsRight = el("div", "phish-stats-right");
-    const streakChip = el("span", "mg-chip mg-chip-gold", "🔥 0");
-    const miniScoreChip = el("span", "mg-chip", "0 Puan");
-    statsRight.appendChild(streakChip);
-    statsRight.appendChild(miniScoreChip);
-
-    topBar.appendChild(progressWrap);
-    topBar.appendChild(statsRight);
-    root.appendChild(topBar);
-
     const flashNote = el("div", "mg-toast hidden");
     root.appendChild(flashNote);
 
-    // Gerçekçi Merkezi Mesaj / E-posta Kartı
     const msgCard = el("div", "phish-card glass-card");
+
+    const cardMetaBar = el("div", "phish-card-meta-bar");
+    const progressText = el("span", "phish-progress-text", "Mesaj 1 / 5");
+    const dotsWrap = el("div", "phish-dots");
+    cardMetaBar.appendChild(progressText);
+    cardMetaBar.appendChild(dotsWrap);
 
     const msgHeader = el("div", "phish-card-header");
     const avatar = el("div", "phish-avatar");
@@ -1606,12 +1726,12 @@
     const msgBody = el("p", "phish-body");
     msgBodyBox.appendChild(msgBody);
 
+    msgCard.appendChild(cardMetaBar);
     msgCard.appendChild(msgHeader);
     msgCard.appendChild(msgSubject);
     msgCard.appendChild(msgBodyBox);
     root.appendChild(msgCard);
 
-    // 2 Büyük, Başparmak Dostu Alt Aksiyon Butonu: Engelle (Kırmızı) & Güvenli (Yeşil)
     const actions = el("div", "phish-actions");
     const btnBlock = el("button", "phish-btn phish-btn-block");
     btnBlock.type = "button";
@@ -1644,7 +1764,7 @@
       const c = cards[cardIdx];
       renderDots();
       if (!c) return;
-      progressChip.textContent = `Mesaj ${cardIdx + 1} / ${cards.length}`;
+      progressText.textContent = `Mesaj ${cardIdx + 1} / ${cards.length}`;
       avatar.textContent = c.channelIcon;
       chBadge.textContent = c.channel;
       senderText.textContent = c.sender;
@@ -1669,17 +1789,15 @@
         earnedPoints += 40 + streakBonus;
         window.SoundEngine.playSpotFound();
         flashNote.className = "mg-toast toast-good";
-        flashNote.textContent = `✅ Doğru! +${40 + streakBonus} Puan — ${c.reason}`;
+        flashNote.textContent = `Doğru! +${40 + streakBonus} Puan — ${c.reason}`;
       } else {
         localStreak = 0;
         earnedPoints = Math.max(0, earnedPoints - 20);
         window.SoundEngine.playBreach();
         flashNote.className = "mg-toast toast-bad";
-        flashNote.textContent = `🚨 Hatalı! (-20 Puan) — ${c.reason}`;
+        flashNote.textContent = `Hatalı (-20 Puan) — ${c.reason}`;
       }
 
-      streakChip.textContent = `🔥 ${localStreak}`;
-      miniScoreChip.textContent = `${earnedPoints} Puan`;
       cardIdx += 1;
 
       if (cardIdx >= cards.length) {
@@ -1694,8 +1812,7 @@
           : 0;
 
         if (success) window.SoundEngine.playPuzzleSolve();
-        progressChip.className = `mg-chip ${success ? "mg-chip-emerald" : "mg-chip-coral"}`;
-        progressChip.textContent = `${correctHits} / ${cards.length} Doğru`;
+        progressText.textContent = `Tamamlandı: ${correctHits} / ${cards.length} Doğru`;
 
         ctx.onComplete({
           success,
@@ -1745,6 +1862,7 @@
     evaluatePipeNetwork,
     createPipeGridInitial,
     getRotatedPorts,
+    PIPE_GRID_SIZE,
     OFFICE_HAZARDS,
     SCAM_POPUPS,
     SCAM_SCHEDULE_SEC
