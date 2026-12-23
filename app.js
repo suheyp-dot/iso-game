@@ -419,7 +419,21 @@
   }
 
   // ---------- Görünüm Yönetimi ----------
+  function cleanupActiveMiniGame() {
+    if (state.activeMiniGameHandle) {
+      if (typeof state.activeMiniGameHandle.destroy === "function") {
+        state.activeMiniGameHandle.destroy();
+      } else if (typeof state.activeMiniGameHandle.lock === "function") {
+        state.activeMiniGameHandle.lock();
+      }
+      state.activeMiniGameHandle = null;
+    }
+  }
+
   function showView(viewName) {
+    if (viewName !== "game") {
+      cleanupActiveMiniGame();
+    }
     state.activeView = viewName;
     Object.keys(views).forEach((key) => {
       views[key].classList.toggle("hidden", key !== viewName);
@@ -676,6 +690,7 @@
   }
 
   function detachPlayerRoomSubscription() {
+    cleanupActiveMiniGame();
     if (state.playerRoomUnsub) {
       state.playerRoomUnsub();
       state.playerRoomUnsub = null;
@@ -731,12 +746,12 @@
       const existingAns = selfRecord.answers && selfRecord.answers[String(qIdx)] ? selfRecord.answers[String(qIdx)] : null;
 
       if (state.renderedQuestionKey !== qKey) {
+        cleanupActiveMiniGame();
         state.renderedQuestionKey = qKey;
         state.localSelectedText = existingAns ? existingAns.selectedText : null;
         state.localMiniGameDone = Boolean(existingAns);
         state.isSubmittingAnswer = false;
         state.lastTickSecond = null;
-        state.activeMiniGameHandle = null;
 
         if (round.type === "quiz") {
           state.renderedOptions = GAME_CFG.shuffleOptions
@@ -778,7 +793,11 @@
           if (round.type === "quiz") {
             answerRecord = await submitPlayerQuizChoice(room, round.data, qIdx, selfRecord, null);
           } else {
-            answerRecord = await submitPlayerMiniGameResult(room, round.data, qIdx, selfRecord, null);
+            const partial =
+              state.activeMiniGameHandle && typeof state.activeMiniGameHandle.getPartialResult === "function"
+                ? state.activeMiniGameHandle.getPartialResult()
+                : null;
+            answerRecord = await submitPlayerMiniGameResult(room, round.data, qIdx, selfRecord, partial);
           }
         }
 
@@ -997,6 +1016,7 @@
         isCorrect: isSuccess,
         isTimeout,
         basePoints: isSuccess ? Math.max(0, Number(result.basePoints) || mg.basePoints) : 0,
+        bonusPoints: isSuccess ? Math.max(0, Number(result.bonusPoints) || 0) : 0,
         speedBonus: isSuccess ? Math.max(0, Number(result.speedBonus) || 0) : 0,
         penalty: isSuccess ? Math.max(0, Number(result.penalty) || 0) : 0,
         reactionSec,
@@ -1022,7 +1042,8 @@
     let shieldEarned = false;
 
     if (info.isCorrect) {
-      pointsDelta = Math.max(40, info.basePoints + info.speedBonus - info.penalty);
+      const bonusPts = Number(info.bonusPoints) || 0;
+      pointsDelta = Math.max(40, info.basePoints + bonusPts + info.speedBonus - info.penalty);
       score += pointsDelta;
       correctCount += 1;
       streak += 1;
@@ -1057,6 +1078,7 @@
       isCorrect: info.isCorrect,
       pointsDelta,
       basePoints: info.basePoints,
+      bonusPoints: Number(info.bonusPoints) || 0,
       speedBonus: info.speedBonus,
       penalty: info.penalty,
       outcome,
@@ -1117,8 +1139,9 @@
         : round.type === "minigame"
           ? "Mini Oyun Başarıyla Tamamlandı!"
           : "Doğru Karar!";
+      const bonusPart = ans.bonusPoints > 0 ? ` + ${ans.bonusPoints} Bonus` : "";
       const penaltyPart = ans.penalty > 0 ? ` - ${ans.penalty} Ceza` : "";
-      pointsLine = `+${ans.basePoints || 0} (${labelText}) + ${ans.speedBonus || 0} Hız${penaltyPart} = +${ans.pointsDelta} Puan`;
+      pointsLine = `+${ans.basePoints || 0} (${labelText})${bonusPart} + ${ans.speedBonus || 0} Hız${penaltyPart} = +${ans.pointsDelta} Puan`;
       deltaInfo = { text: `+${ans.pointsDelta}`, cls: "positive" };
     } else if (ans.outcome === "shielded") {
       cardCls = "fb-shield";
